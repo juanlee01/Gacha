@@ -260,6 +260,31 @@ test('FGO solo rate-up SSR (0.8%, 330 hard pity) matches exact mathematical benc
   assert.match(evalAt330.headline, /하위 7\.12%/);
 });
 
+test('Neverness to Everness (NTE) board-conversion model matches official 1.88% consolidated rate', () => {
+  const nteChar = GamesData.getBanner('nte', 'nte-char');
+
+  assert.equal(PityEngine.getSinglePullProbability(70, nteChar), 0.0099);
+  assert.equal(PityEngine.getSinglePullProbability(71, nteChar), 0.1959);
+  assert.equal(PityEngine.getSinglePullProbability(89, nteChar), 0.1959);
+  assert.equal(PityEngine.getSinglePullProbability(90, nteChar), 1.0);
+
+  const dist = PityEngine.buildFeaturedDistribution(nteChar, { initialPity: 0, guaranteed: false });
+  assert.equal(dist.maxPulls, 90);
+  assert.equal(dist.effectiveWinRate, 1.0);
+  assert.ok(Math.abs(sumArray(dist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(dist.singleCycleConsolidatedRate * 100 - 1.880) < 0.002);
+  assert.ok(Math.abs(dist.expectedPulls - 53.18) < 0.02);
+  assert.equal(dist.medianPulls, 70);
+  assert.equal(dist.milestones.length, 1);
+  assert.equal(dist.milestones[0].pull, 71);
+
+  // Carryover stack 50 -> max 40 pulls, board conversion at 21st additional pull
+  const distCarry = PityEngine.buildFeaturedDistribution(nteChar, { initialPity: 50, guaranteed: false });
+  assert.equal(distCarry.maxPulls, 40);
+  assert.equal(distCarry.milestones[0].pull, 21);
+  assert.ok(Math.abs(sumArray(distCarry.pmf) - 1.0) < 1e-9);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

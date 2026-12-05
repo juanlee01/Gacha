@@ -37,6 +37,13 @@
       return rate >= 1.0 ? 1.0 : rate;
     }
 
+    if (config.softPityFlat) {
+      if (pityIndex < config.softPityFlat.start) {
+        return config.baseRate;
+      }
+      return config.softPityFlat.rate >= 1.0 ? 1.0 : config.softPityFlat.rate;
+    }
+
     if (pityIndex < config.softPityStart) {
       return config.baseRate;
     }
@@ -142,6 +149,14 @@
         pull: firstCycleMax,
         label: '1차 천장 (' + firstCycleMax + '회)'
       });
+    } else if (config.softPityFlat && config.softPityFlat.start > initialPity) {
+      const boardPull = config.softPityFlat.start - initialPity;
+      if (boardPull >= 1 && boardPull < maxPulls) {
+        milestones.push({
+          pull: boardPull,
+          label: '보드 전환 (' + boardPull + '회)'
+        });
+      }
     }
 
     const singleCycleNoPity = buildSingleCyclePmf(config, 0);

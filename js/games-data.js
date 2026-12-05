@@ -25,7 +25,7 @@
     Object.freeze({ start: 76, end: 79, slope: 0.10 })
   ]);
 
-  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus', 'fgo']);
+  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus', 'fgo', 'nte']);
 
   const GAMES = Object.freeze({
     hoyoverse: {
@@ -406,6 +406,38 @@
             '5성(SSR) 서번트 전체 확률 1.0% 중 단독 픽업 서번트 0.8%(상시 픽뚫 0.2%), 소프트 천장 없는 독립 시행 기하분포 적용.',
             '330회째 도달 시 픽업 5성 100% 확정 (천장 포함 기댓값 116.17회 · 중앙값 87회, 330천장 도달률 7.12%).',
             '10+1 보너스 규칙이 반영되어 11회 소환마다 성정석 30개(10회분)가 소모되며, 330천장은 배너당 최초 1회 획득 한정 · 비이월 규칙입니다.'
+          ]
+        }
+      ]
+    },
+
+    nte: {
+      id: 'nte',
+      name: '이환 (NTE)',
+      shortName: '이환',
+      kicker: 'NTE',
+      menuMeta: '픽뚫 없음 · 71회 보드전환 · 90천장',
+      isOtherGame: true,
+      defaultBannerId: 'nte-char',
+      banners: [
+        {
+          id: 'nte-char',
+          label: '이환 — 한정 캐릭터 (보드판 가챠 · 픽뚫 없음)',
+          shortRate: '기본 0.99% · 픽뚫 없음',
+          description: '1~70회 기본 0.99%, 71~89회 보드 전환 고정 19.59%, 90회 100% 확정. 픽뚫(50/50) 없이 S급 획득 시 100% 한정 캐릭터 확정.',
+          engine: 'pity',
+          baseRate: 0.0099,
+          softPityFlat: { start: 71, rate: 0.1959 },
+          hardPity: 90,
+          featuredWinRate: 1.0,
+          alwaysGuaranteed: true,
+          supportsCapturingRadiance: false,
+          defaultPulls: 70,
+          presets: [1, 10, 40, 70, 75, 90],
+          assumptions: [
+            '기본 S급 확률 0.99%(1~70회), 70회 무획득 시 71~89회 보드판 전환 고정 19.59%, 90회 100% 하드 천장 (모델 종합 확률 1.880% = 공식 1.88%).',
+            '픽뚫(50/50)이 없어 S급 등장 시 100% 현재 픽업 한정 캐릭터가 지급됩니다 (0스택 기댓값 53.18회 · 중앙값 70회, 90천장 도달률 약 0.80%).',
+            '기존 누적 스택(0~89회)은 다음 한정 캐릭터 배너로 이월되며, 무기(아크) 가챠는 10연차 전용 세부 확률 확정 후 추가 예정입니다.'
           ]
         }
       ]
