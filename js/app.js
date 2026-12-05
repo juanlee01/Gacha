@@ -61,6 +61,7 @@
     initialStackLabel: document.getElementById('initial-stack-label'),
     initialStackRange: document.getElementById('initial-stack-range'),
     initialStackInput: document.getElementById('initial-stack-input'),
+    initialStackSlider: document.getElementById('initial-stack-slider'),
     pullsInput: document.getElementById('pulls-input'),
     pullsSlider: document.getElementById('pulls-slider'),
     pullsRange: document.getElementById('pulls-range'),
@@ -301,6 +302,8 @@
       state.initialStack = 0;
       dom.initialStackInput.value = '0';
     }
+    dom.initialStackSlider.max = String(maxInit);
+    dom.initialStackSlider.value = String(state.initialStack);
 
     const maxPulls = getMaxPullsForCurrentState(banner);
     dom.pullsInput.max = String(maxPulls);
@@ -777,6 +780,19 @@
         return;
       }
       state.initialStack = val;
+      clearError();
+      recalculateAndRender();
+    });
+
+    // 5-b. Initial stack range slider
+    dom.initialStackSlider.addEventListener('input', function () {
+      const banner = getCurrentBanner();
+      if (!banner) return;
+      const maxStack = getMaxInitialStack(banner);
+      const val = parseStrictInt(dom.initialStackSlider.value);
+      if (val === null || val < 0 || val > maxStack) return;
+      state.initialStack = val;
+      dom.initialStackInput.value = String(val);
       clearError();
       recalculateAndRender();
     });
