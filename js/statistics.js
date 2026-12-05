@@ -25,7 +25,15 @@
   /**
    * Determines luck tier badge and human-readable commentary.
    */
-  function classifyTier(topPercent, bottomPercent, isCeilingSpike, isMidSpike) {
+  function classifyTier(topPercent, bottomPercent, isCeilingSpike, isMidSpike, isGuaranteedNext) {
+    if (isGuaranteedNext) {
+      return {
+        code: 'average',
+        className: 'tier-good',
+        label: '100% 확정 획득',
+        message: '남은 천장이 1회여서 이번 시도에 목표를 100% 확정으로 획득하는 상태입니다.'
+      };
+    }
     if (isCeilingSpike) {
       return {
         code: 'pity',
@@ -112,9 +120,10 @@
     const samePercent = sameRatio * 100;
     const unluckierPercent = unluckierRatio * 100;
 
-    // Detect explicit discrete pity spikes (ceiling hard pity or banner-defined mid-pity such as BA 100-stack)
-    const isCeilingSpike = sameRatio >= 0.03 && unluckierRatio < 1e-6;
-    const isMidSpike = Boolean(
+    // Detect explicit discrete pity spikes (100% immediate guarantee, ceiling hard pity, or banner-defined mid-pity)
+    const isGuaranteedNext = sameRatio >= 1.0 - 1e-6;
+    const isCeilingSpike = !isGuaranteedNext && sameRatio >= 0.03 && unluckierRatio < 1e-6;
+    const isMidSpike = !isGuaranteedNext && Boolean(
       distribution.midSpikePull !== null &&
       distribution.midSpikePull !== undefined &&
       userPulls === distribution.midSpikePull
@@ -123,7 +132,10 @@
     let headline;
     let sameLegendLabel = '같은 횟수';
 
-    if (isCeilingSpike) {
+    if (isGuaranteedNext) {
+      headline = '확정 획득 (100%)';
+      sameLegendLabel = '확정 획득';
+    } else if (isCeilingSpike) {
       headline = '하위 ' + formatPercent(samePercent) + ' (천장)';
       sameLegendLabel = '천장 구간 (동일)';
     } else if (isMidSpike) {
@@ -135,7 +147,7 @@
       headline = '상위 ' + formatPercent(topPercent);
     }
 
-    const tier = classifyTier(topPercent, bottomPercent, isCeilingSpike, isMidSpike);
+    const tier = classifyTier(topPercent, bottomPercent, isCeilingSpike, isMidSpike, isGuaranteedNext);
 
     return {
       userPulls: userPulls,

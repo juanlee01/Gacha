@@ -128,6 +128,11 @@ test('Blue Archive 2026 Renewal 100/200 Recruitment Stack matches exact mathemat
   assert.equal(distCarry.maxPulls, 80);
   assert.equal(distCarry.milestones.length, 0);
   assert.ok(Math.abs(sumArray(distCarry.pmf) - 1.0) < 1e-9);
+
+  // Immediate guaranteed pull (199 stack -> 1 pull left, 100% guaranteed)
+  const dist199 = GeometricEngine.buildBlueArchiveStackDistribution(baBanner, { initialStack: 199 });
+  const eval199 = Statistics.evaluateLuck(dist199, 1);
+  assert.equal(eval199.headline, '확정 획득 (100%)');
 });
 
 test('NIKKE uncapped geometric distribution supports 200+ pulls and matches exact benchmarks', () => {

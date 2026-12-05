@@ -382,8 +382,10 @@
     } else if (banner.showSaintQuartz) {
       const paidPulls = state.userPulls - Math.floor(state.userPulls / 11);
       dom.summaryTotalStack.textContent = '약 ' + (paidPulls * 3) + ' 성정석 (10+1 기준)';
-    } else if (banner.engine === 'nikke-geometric' && state.userPulls > 200) {
-      dom.summaryTotalStack.textContent = '200회 마일리지 기준 초과';
+    } else if (banner.engine === 'nikke-geometric') {
+      dom.summaryTotalStack.textContent = state.userPulls > 200 ? '200회 마일리지 기준 초과' : '순수 독립 확률 기준';
+    } else if (banner.engine === 'capped-geometric') {
+      dom.summaryTotalStack.textContent = banner.hardPityPull + '회 천장 기준 (비이월)';
     } else {
       dom.summaryTotalStack.textContent = (state.guaranteed || banner.alwaysGuaranteed) ? '확정 천장 기준' : '0스택 시작 기준';
     }

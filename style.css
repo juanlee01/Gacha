@@ -277,7 +277,7 @@ body {
   top: 100%;
   right: 0;
   padding-top: 6px;
-  min-width: 215px;
+  min-width: 252px;
   z-index: 30;
   opacity: 0;
   visibility: hidden;
@@ -382,7 +382,8 @@ body {
 .other-menu-meta {
   font-size: 0.7rem;
   color: var(--text-secondary);
-  line-height: 1.2;
+  line-height: 1.25;
+  word-break: keep-all;
 }
 
 /* HoYoverse 3x2 Thin Bar Selector */
