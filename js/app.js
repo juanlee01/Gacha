@@ -784,8 +784,8 @@
       recalculateAndRender();
     });
 
-    // 5-b. Initial stack range slider
-    dom.initialStackSlider.addEventListener('input', function () {
+    // 5-b. Initial stack range slider (listen to both input & change for cross-browser reliability)
+    function handleInitialStackSlider() {
       const banner = getCurrentBanner();
       if (!banner) return;
       const maxStack = getMaxInitialStack(banner);
@@ -795,7 +795,9 @@
       dom.initialStackInput.value = String(val);
       clearError();
       recalculateAndRender();
-    });
+    }
+    dom.initialStackSlider.addEventListener('input', handleInitialStackSlider);
+    dom.initialStackSlider.addEventListener('change', handleInitialStackSlider);
 
     // 6. User pulls numeric input
     dom.pullsInput.addEventListener('input', function () {
