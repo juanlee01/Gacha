@@ -1,0 +1,243 @@
+'use strict';
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.GachaLuck = root.GachaLuck || {};
+    root.GachaLuck.GamesData = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window, function () {
+  /**
+   * Genshin Impact 5.0+ Capturing Radiance consecutive 50/50 loss map.
+   * Counter 0/1: 50%, Counter 2: 55% (aligns steady-state with official 55.00% rate), Counter 3: 100% guaranteed.
+   */
+  const CAPTURING_RADIANCE_RATES = Object.freeze({
+    0: 0.5,
+    1: 0.5,
+    2: 0.55,
+    3: 1.0
+  });
+
+  const GAMES = Object.freeze({
+    hoyoverse: {
+      id: 'hoyoverse',
+      name: '미호요 (HoYoverse)',
+      defaultBannerId: 'genshin-char',
+      banners: [
+        {
+          id: 'genshin-char',
+          label: '원신 — 캐릭터 이벤트 기원',
+          shortRate: '기본 0.6% · 90천장',
+          description: '74회부터 소프트 천장(+6%/회), 90회 하드 천장. 반천장 기본 50% + 별빛 포착 연속 픽뚫 보정 지원.',
+          engine: 'pity',
+          baseRate: 0.006,
+          softPityStart: 74,
+          softPitySlope: 0.06,
+          hardPity: 90,
+          featuredWinRate: 0.5,
+          supportsCapturingRadiance: true,
+          defaultPulls: 76,
+          presets: [1, 10, 40, 76, 80, 155],
+          assumptions: [
+            '기본 5성 확률 0.6%, 74회부터 회당 +6.0% 소프트 천장, 90회 100% 하드 천장 (단일 5성 기댓값 62.30회, 종합 확률 1.605% ≈ 공식 1.60%).',
+            '원신 5.0+ 별빛 포착: 직전 연속 픽뚫 0·1회 50%, 2회 55%(공식 장기 평균 55%와 정합되는 커뮤니티 추정 모델), 3회 100% 확정으로 계산합니다.',
+            '기존 누적 스택을 입력하면 해당 스택 이후 조건부 확률 분포로 정확히 재계산하며, 반천 실패 시 2차 천장은 0스택 기준 합성곱으로 계산합니다.'
+          ]
+        },
+        {
+          id: 'genshin-weapon',
+          label: '원신 — 무기 이벤트 기원 (신의 궤도)',
+          shortRate: '기본 0.7% · 80천장',
+          description: '63회부터 소프트 천장(+7%/회), 80회 하드 천장(77회 100%). 5.0+ 신의 궤도 운명 포인트 1(목표 무기 37.5% → 실패 시 다음 확정).',
+          engine: 'pity',
+          baseRate: 0.007,
+          softPityStart: 63,
+          softPitySlope: 0.07,
+          hardPity: 80,
+          featuredWinRate: 0.375,
+          supportsCapturingRadiance: false,
+          defaultPulls: 66,
+          presets: [1, 10, 30, 66, 130],
+          assumptions: [
+            '기본 5성 무기 확률 0.7%, 63회부터 회당 +7.0% 소프트 천장, 80회 하드 천장(77회 100% 도달, 단일 5성 기댓값 53.25회).',
+            '픽업 무기 2종 75% 중 원하는 1종 획득 확률 37.5%, 실패 시 운명 포인트 1 적립으로 다음 5성 목표 무기 100% 확정 (원신 5.0+ 규칙).',
+            '운명 포인트 1 보유 상태라면 시작 시 "확정 천장"을 선택해 계산하세요.'
+          ]
+        },
+        {
+          id: 'hsr-char',
+          label: '붕괴: 스타레일 — 캐릭터 이벤트 워프',
+          shortRate: '기본 0.6% · 실질 56.25%',
+          description: '74회부터 소프트 천장(+6%/회), 90회 하드 천장. 픽뚫 풀에 픽업이 포함되는 실질 승률 56.25% 적용.',
+          engine: 'pity',
+          baseRate: 0.006,
+          softPityStart: 74,
+          softPitySlope: 0.06,
+          hardPity: 90,
+          featuredWinRate: 0.5625,
+          supportsCapturingRadiance: false,
+          defaultPulls: 76,
+          presets: [1, 10, 40, 76, 80, 155],
+          assumptions: [
+            '기본 5성 확률 0.6%, 74회부터 회당 +6.0% 소프트 천장, 90회 하드 천장 (단일 5성 기댓값 62.30회).',
+            '실질 반천장 승률 56.25% 적용: 픽뚫 50% 판정 시 추첨 풀(상시 7종 + 픽업 1종 = 8종)에 픽업이 포함되는 검증 구조(50% + 50%/8 = 56.25%) 반영.',
+            '기존 누적 스택 및 확정 천장(이전 픽뚫) 상태를 조건부 확률로 정확히 반영합니다.'
+          ]
+        },
+        {
+          id: 'hsr-lc',
+          label: '붕괴: 스타레일 — 광추 이벤트 워프',
+          shortRate: '기본 0.8% · 실질 78.125%',
+          description: '66회부터 소프트 천장(+7%/회), 80회 하드 천장. 실질 승률 78.125%(75% + 25%/8) 적용.',
+          engine: 'pity',
+          baseRate: 0.008,
+          softPityStart: 66,
+          softPitySlope: 0.07,
+          hardPity: 80,
+          featuredWinRate: 0.78125,
+          supportsCapturingRadiance: false,
+          defaultPulls: 68,
+          presets: [1, 10, 35, 68, 135],
+          assumptions: [
+            '기본 5성 광추 확률 0.8%, 66회부터 회당 +7.0% 소프트 천장, 80회 하드 천장 (종합 확률 1.872% ≈ 공식 1.87%).',
+            '실질 승률 78.125% 적용: 공식 75/25에서 픽뚫 풀(상시 7종 + 픽업 1종) 포함 구조(75% + 25%/8 = 78.125%) 반영.',
+            '이전 광추 워프에서 픽뚫 상태라면 "확정 천장"을 선택해 최대 80회 기준으로 계산하세요.'
+          ]
+        },
+        {
+          id: 'zzz-agent',
+          label: '젠레스 존 제로 — 독점 채널 (S급 에이전트)',
+          shortRate: '기본 0.6% · 90천장',
+          description: '74회부터 소프트 천장(+6%/회), 90회 하드 천장. 반천장 50/50 → 실패 시 다음 S급 확정.',
+          engine: 'pity',
+          baseRate: 0.006,
+          softPityStart: 74,
+          softPitySlope: 0.06,
+          hardPity: 90,
+          featuredWinRate: 0.5,
+          supportsCapturingRadiance: false,
+          defaultPulls: 76,
+          presets: [1, 10, 40, 76, 80, 155],
+          assumptions: [
+            '기본 S급 확률 0.6%, 74회부터 회당 +6.0% 소프트 천장, 90회 하드 천장 (종합 확률 1.605% ≈ 공식 1.60%).',
+            '첫 S급 에이전트는 50% 확률로 픽업, 비픽업 등장 시 다음 S급은 100% 픽업 확정.',
+            '기존 누적 스택 및 확정 천장 상태를 반영해 정확한 이산 분포를 계산합니다.'
+          ]
+        },
+        {
+          id: 'zzz-wengine',
+          label: '젠레스 존 제로 — W-엔진 채널 (S급 W-엔진)',
+          shortRate: '기본 1.0% · 80천장',
+          description: '65회부터 소프트 천장(+6%/회), 80회 하드 천장. 75/25 → 실패 시 다음 S급 확정.',
+          engine: 'pity',
+          baseRate: 0.01,
+          softPityStart: 65,
+          softPitySlope: 0.06,
+          hardPity: 80,
+          featuredWinRate: 0.75,
+          supportsCapturingRadiance: false,
+          defaultPulls: 67,
+          presets: [1, 10, 35, 67, 132],
+          assumptions: [
+            '기본 S급 W-엔진 확률 1.0%, 65회부터 회당 +6.0% 소프트 천장, 80회 하드 천장 (종합 확률 2.004% ≈ 공식 2.00%).',
+            '첫 S급 W-엔진은 75% 확률로 픽업, 비픽업 등장 시 다음 S급은 100% 픽업 확정.',
+            '기존 누적 스택 및 확정 천장 상태를 반영해 정확한 이산 분포를 계산합니다.'
+          ]
+        }
+      ]
+    },
+
+    'blue-archive': {
+      id: 'blue-archive',
+      name: '블루 아카이브',
+      defaultBannerId: 'ba-pickup-stack',
+      banners: [
+        {
+          id: 'ba-pickup-stack',
+          label: '신규 모집 스택 — 픽업 모집 (통상 · 한정 · 페스 공통 0.7%)',
+          shortRate: '픽업 0.7% · 100반천/200확정',
+          description: '2026년 개편 모집 스택 규칙 적용. 100스택 3성 확정(50% 픽업), 200스택 픽업 100% 확정. 기존 이월 스택 입력 가능.',
+          engine: 'ba-stack',
+          baseRate: 0.007,
+          halfPityPull: 100,
+          halfPityRate: 0.5,
+          hardPityPull: 200,
+          defaultPulls: 90,
+          presets: [1, 10, 50, 100, 150, 200],
+          assumptions: [
+            '일반/한정 픽업(3성 전체 3.0%)과 페스 픽업(3성 전체 6.0%) 모두 개별 목표 픽업 학생 등장 확률은 0.7%로 동일합니다.',
+            '2026년 개편 신규 모집 스택 규칙: 1~99·101~199스택 매 회 0.7% 독립 시행, 100스택 도달 시 3성 확정 + 50% 픽업, 200스택 도달 시 픽업 100% 확정.',
+            '0스택 시작 기준 평균 90.07회, 100스택 반천장 성공 비율 24.94%, 200스택 확정 천장 도달률 12.44%입니다.'
+          ]
+        }
+      ]
+    },
+
+    nikke: {
+      id: 'nikke',
+      name: '승리의 여신: 니케',
+      defaultBannerId: 'nikke-standard',
+      banners: [
+        {
+          id: 'nikke-standard',
+          label: '일반 특수 모집 (픽업 SSR 2.0%)',
+          shortRate: '픽업 2.0% · 순수 확률',
+          description: 'SSR 전체 4.0% 중 픽업 2.0% 독립 시행(소프트 천장 없음). 200회 초과 횟수도 자유롭게 입력 가능합니다.',
+          engine: 'nikke-geometric',
+          baseRate: 0.02,
+          mileageReferencePull: 200,
+          defaultChartMax: 240,
+          maxAllowedPulls: 1000,
+          defaultPulls: 35,
+          presets: [1, 10, 35, 50, 100, 200, 250],
+          assumptions: [
+            '일반 특수 모집 픽업 SSR 확률 2.0% (SSR 전체 4.0%), 소프트 천장 없는 순수 독립 시행 기하분포 P(X=k) = 0.98^(k-1) × 0.02 적용.',
+            '기댓값 50.0회, 중앙값(상위 50%) 35회이며, 200회까지 픽업이 한 번도 나오지 않을 확률은 1.76%입니다.',
+            '골드 마일리지(200장)를 아끼고 계속 뽑는 경우를 고려해 200회 초과 입력(최대 1,000회)을 제한 없이 지원하며, 차트에 200회 마일리지 기준선을 함께 표시합니다.'
+          ]
+        },
+        {
+          id: 'nikke-pilgrim',
+          label: '필그림 / 오버스펙 특수 모집 (픽업 SSR 1.0%)',
+          shortRate: '픽업 1.0% · 순수 확률',
+          description: 'SSR 전체 4.0% 중 필그림/오버스펙 픽업 1.0% 독립 시행. 200회 초과 횟수도 자유롭게 입력 가능합니다.',
+          engine: 'nikke-geometric',
+          baseRate: 0.01,
+          mileageReferencePull: 200,
+          defaultChartMax: 320,
+          maxAllowedPulls: 1000,
+          defaultPulls: 70,
+          presets: [1, 10, 50, 69, 100, 200, 300],
+          assumptions: [
+            '필그림 / 오버스펙 특수 모집 픽업 SSR 확률 1.0% (SSR 전체 4.0%), 순수 독립 시행 기하분포 P(X=k) = 0.99^(k-1) × 0.01 적용.',
+            '기댓값 100.0회, 중앙값(상위 50%) 69회이며, 200회까지 픽업이 한 번도 나오지 않을 확률은 13.40%입니다.',
+            '골드 마일리지를 사용하지 않고 200회를 초과해 뽑은 경우(최대 1,000회)도 정확한 누적 백분위로 계산합니다.'
+          ]
+        }
+      ]
+    }
+  });
+
+  function getGame(gameId) {
+    return Object.prototype.hasOwnProperty.call(GAMES, gameId) ? GAMES[gameId] : null;
+  }
+
+  function getBanner(gameId, bannerId) {
+    const game = getGame(gameId);
+    if (!game) return null;
+    for (let i = 0; i < game.banners.length; i += 1) {
+      if (game.banners[i].id === bannerId) {
+        return game.banners[i];
+      }
+    }
+    return null;
+  }
+
+  return {
+    GAMES: GAMES,
+    CAPTURING_RADIANCE_RATES: CAPTURING_RADIANCE_RATES,
+    getGame: getGame,
+    getBanner: getBanner
+  };
+});

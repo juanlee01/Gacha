@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>가챠 운 백분위 계산기 — 미호요 · 블루 아카이브 · 니케</title>
+  <meta name="description" content="원신, 붕괴: 스타레일, 젠레스 존 제로, 블루 아카이브, 승리의 여신: 니케의 가챠 시도 횟수로 전체 상위 몇 %의 운인지 정확하게 시각화합니다.">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./js/pity-engine.js"></script>
+  <script defer src="./js/geometric-engine.js"></script>
+  <script defer src="./js/statistics.js"></script>
+  <script defer src="./js/games-data.js"></script>
+  <script defer src="./js/chart.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body data-game="hoyoverse">
+  <div class="page-shell">
+    <header class="hero">
+      <h1 class="hero-title">내 가챠 운은 전체 상위 몇 %일까?</h1>
+    </header>
+
+    <main class="main-layout">
+      <div class="workspace-grid">
+        <div class="sidebar-column">
+          <!-- 1. Game Banner Tabs (3 Square Tiles, Horizontal) -->
+          <nav class="game-tabs" aria-label="게임 선택" role="tablist">
+            <button type="button" class="game-tab is-active" role="tab" aria-selected="true" data-game-tab="hoyoverse">
+              <span class="game-tab-kicker">HoYoverse</span>
+              <span class="game-tab-title">미호요</span>
+              <span class="game-tab-meta">원신·스타레일·ZZZ</span>
+            </button>
+            <button type="button" class="game-tab" role="tab" aria-selected="false" data-game-tab="blue-archive">
+              <span class="game-tab-kicker">Blue Archive</span>
+              <span class="game-tab-title">블루 아카이브</span>
+              <span class="game-tab-meta">100/200 스택</span>
+            </button>
+            <button type="button" class="game-tab" role="tab" aria-selected="false" data-game-tab="nikke">
+              <span class="game-tab-kicker">NIKKE</span>
+              <span class="game-tab-title">니케</span>
+              <span class="game-tab-meta">특수·필그림</span>
+            </button>
+          </nav>
+
+          <!-- 1-b. HoYoverse 3x2 Thin Bar Selector (원신/붕스/ZZZ × 캐릭터/무기) -->
+          <div id="hoyo-sub-selector" class="hoyo-sub-selector" aria-label="미호요 게임 및 종류 선택">
+            <div class="hoyo-bar hoyo-bar-3" role="radiogroup" aria-label="미호요 타이틀 선택">
+              <button type="button" class="hoyo-bar-btn is-active" data-hoyo-title="genshin" aria-pressed="true">원신</button>
+              <button type="button" class="hoyo-bar-btn" data-hoyo-title="hsr" aria-pressed="false">붕스</button>
+              <button type="button" class="hoyo-bar-btn" data-hoyo-title="zzz" aria-pressed="false">ZZZ</button>
+            </div>
+            <div class="hoyo-bar hoyo-bar-2" role="radiogroup" aria-label="캐릭터 또는 무기 선택">
+              <button type="button" class="hoyo-bar-btn is-active" data-hoyo-kind="char" aria-pressed="true">캐릭터</button>
+              <button type="button" class="hoyo-bar-btn" data-hoyo-kind="weapon" aria-pressed="false">무기</button>
+            </div>
+          </div>
+
+          <!-- 1-c. NIKKE 2-Way Thin Bar Selector (일반 2% / 필그림·오버스펙 1%) -->
+          <div id="nikke-sub-selector" class="hoyo-sub-selector is-hidden" aria-label="니케 특수 모집 종류 선택">
+            <div class="hoyo-bar hoyo-bar-2" role="radiogroup" aria-label="니케 배너 선택">
+              <button type="button" class="hoyo-bar-btn is-active" data-nikke-banner="nikke-standard" aria-pressed="true">일반 픽업 (2%)</button>
+              <button type="button" class="hoyo-bar-btn" data-nikke-banner="nikke-pilgrim" aria-pressed="false">필그림 · 오버스펙 (1%)</button>
+            </div>
+          </div>
+
+          <!-- 2. Input & Options Panel -->
+          <section class="panel controls-panel" aria-labelledby="controls-heading">
+          <div class="panel-header">
+            <h2 id="controls-heading" class="panel-title">가챠 조건 입력</h2>
+            <span id="banner-rate-pill" class="rate-pill">기본 0.6%</span>
+          </div>
+
+          <!-- HoYoverse Starting State: 반천 / 확천 -->
+          <div id="pity-guarantee-group" class="field-group">
+            <span class="field-label">시작 시 천장 상태</span>
+            <div class="segmented-control" role="radiogroup" aria-label="반천 또는 확천 선택">
+              <button type="button" class="segment-btn is-active" data-guarantee="false" aria-pressed="true">
+                반천장 (비확정)
+              </button>
+              <button type="button" class="segment-btn" data-guarantee="true" aria-pressed="false">
+                확정 천장 (이전 픽뚫)
+              </button>
+            </div>
+          </div>
+
+          <!-- Genshin Character: Capturing Radiance Consecutive Loss Streak -->
+          <div id="radiance-group" class="field-group is-hidden">
+            <span class="field-label">직전 연속 픽뚫 횟수 (별빛 포착)</span>
+            <div class="radiance-grid" role="radiogroup" aria-label="직전 연속 픽뚫 횟수 선택">
+              <button type="button" class="radiance-box is-active" data-radiance="0" aria-pressed="true">
+                <span class="radiance-count">0회</span>
+                <span class="radiance-rate">50%</span>
+              </button>
+              <button type="button" class="radiance-box" data-radiance="1" aria-pressed="false">
+                <span class="radiance-count">1회</span>
+                <span class="radiance-rate">50%</span>
+              </button>
+              <button type="button" class="radiance-box" data-radiance="2" aria-pressed="false">
+                <span class="radiance-count">2회</span>
+                <span class="radiance-rate">55%</span>
+              </button>
+              <button type="button" class="radiance-box" data-radiance="3" aria-pressed="false">
+                <span class="radiance-count">3회</span>
+                <span class="radiance-rate">확정</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Existing Pity / Stack Count -->
+          <div id="initial-stack-group" class="field-group">
+            <div class="label-row">
+              <label for="initial-stack-input" id="initial-stack-label" class="field-label">기존 누적 스택</label>
+              <span id="initial-stack-range" class="range-hint">0 ~ 89회</span>
+            </div>
+            <div class="number-stepper">
+              <button type="button" class="step-btn" data-step-target="initial-stack-input" data-step-delta="-10" aria-label="기존 스택 10 감소">-10</button>
+              <button type="button" class="step-btn" data-step-target="initial-stack-input" data-step-delta="-1" aria-label="기존 스택 1 감소">-1</button>
+              <input id="initial-stack-input" type="number" inputmode="numeric" min="0" max="89" step="1" value="0" class="number-input">
+              <button type="button" class="step-btn" data-step-target="initial-stack-input" data-step-delta="1" aria-label="기존 스택 1 증가">+1</button>
+              <button type="button" class="step-btn" data-step-target="initial-stack-input" data-step-delta="10" aria-label="기존 스택 10 증가">+10</button>
+            </div>
+          </div>
+
+          <!-- Main Input: Pulls Used to Acquire -->
+          <div class="field-group">
+            <div class="label-row">
+              <label for="pulls-input" class="field-label">획득까지 시도한 횟수</label>
+              <span id="pulls-range" class="range-hint">1 ~ 180회</span>
+            </div>
+            <div class="number-stepper">
+              <button type="button" class="step-btn" data-step-target="pulls-input" data-step-delta="-10" aria-label="시도 횟수 10 감소">-10</button>
+              <button type="button" class="step-btn" data-step-target="pulls-input" data-step-delta="-1" aria-label="시도 횟수 1 감소">-1</button>
+              <input id="pulls-input" type="number" inputmode="numeric" min="1" max="180" step="1" value="76" class="number-input number-input-lg">
+              <button type="button" class="step-btn" data-step-target="pulls-input" data-step-delta="1" aria-label="시도 횟수 1 증가">+1</button>
+              <button type="button" class="step-btn" data-step-target="pulls-input" data-step-delta="10" aria-label="시도 횟수 10 증가">+10</button>
+            </div>
+            <input id="pulls-slider" type="range" min="1" max="180" step="1" value="76" class="range-slider" aria-label="획득까지 시도한 횟수 슬라이더">
+            <div id="quick-presets" class="preset-row" aria-label="빠른 횟수 선택"></div>
+            <p id="input-error" class="input-error is-hidden" role="alert"></p>
+          </div>
+          </section>
+        </div>
+
+        <!-- 3. Results & Visualization Panel -->
+        <section class="results-column" aria-live="polite">
+          <!-- Summary Hero Card -->
+          <article class="panel summary-card">
+            <div class="summary-top">
+              <div>
+                <span id="tier-badge" class="tier-badge">평균 이상</span>
+                <h2 id="headline-percentile" class="headline-metric">상위 34.2%</h2>
+                <p id="headline-subtext" class="headline-subtext"></p>
+              </div>
+              <div class="pull-pill-box">
+                <span class="pull-pill-label">입력 시도</span>
+                <strong id="summary-pulls-value" class="pull-pill-value">76회</strong>
+                <span id="summary-total-stack" class="pull-pill-note"></span>
+              </div>
+            </div>
+
+            <!-- 3-Way Breakdown Bar (SVG for strict CSP compliance) -->
+            <div class="breakdown-section">
+              <div class="breakdown-header">
+                <span class="breakdown-title">전체 유저 대비 위치 분포</span>
+                <span id="exact-hit-prob" class="breakdown-caption">정확히 이 횟수에 뽑을 확률: 0.00%</span>
+              </div>
+              <div id="breakdown-bar-container" class="breakdown-bar-wrap" aria-label="더 운 좋음, 동일 횟수, 더 운 나쁨 비율 막대"></div>
+              <div class="breakdown-legend">
+                <div class="legend-item">
+                  <span class="legend-dot dot-luckier"></span>
+                  <span class="legend-name">나보다 빨리 획득</span>
+                  <strong id="stat-luckier" class="legend-val">0.00%</strong>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot dot-same"></span>
+                  <span id="legend-same-label" class="legend-name">같은 횟수</span>
+                  <strong id="stat-same" class="legend-val">0.00%</strong>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot dot-unluckier"></span>
+                  <span class="legend-name">나보다 늦게 획득</span>
+                  <strong id="stat-unluckier" class="legend-val">0.00%</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Key KPI Tiles -->
+            <div class="kpi-grid">
+              <div class="kpi-tile">
+                <span class="kpi-label">평균 (기댓값)</span>
+                <strong id="kpi-expected" class="kpi-value">0.0회</strong>
+                <span id="kpi-expected-diff" class="kpi-delta"></span>
+              </div>
+              <div class="kpi-tile">
+                <span class="kpi-label">중앙값 (상위 50%)</span>
+                <strong id="kpi-median" class="kpi-value">0회</strong>
+                <span id="kpi-median-diff" class="kpi-delta"></span>
+              </div>
+              <div class="kpi-tile">
+                <span id="kpi-milestone-label" class="kpi-label">최대 천장 / 기준</span>
+                <strong id="kpi-milestone-value" class="kpi-value">0%</strong>
+                <span id="kpi-milestone-note" class="kpi-delta"></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Interactive SVG Distribution Chart -->
+          <article class="panel chart-card">
+            <div class="chart-header">
+              <div>
+                <h2 class="panel-title">확률 분포 시각화</h2>
+                <p id="chart-subtitle" class="chart-subtitle">특정 횟수 이하에서 획득한 누적 비율(상위 %)을 곡선으로 표시합니다.</p>
+              </div>
+              <div class="segmented-control chart-mode-toggle" role="tablist" aria-label="차트 보기 모드">
+                <button type="button" class="segment-btn is-active" data-chart-mode="cdf" role="tab" aria-selected="true">누적 상위 % (CDF)</button>
+                <button type="button" class="segment-btn" data-chart-mode="pmf" role="tab" aria-selected="false">확률 분포 (PMF)</button>
+              </div>
+            </div>
+
+            <div id="chart-container" class="chart-stage"></div>
+
+            <div class="chart-footer">
+              <div class="chart-key-list">
+                <span class="chart-key"><span class="key-swatch swatch-luckier"></span>나보다 운 좋은 구간</span>
+                <span class="chart-key"><span class="key-swatch swatch-user"></span>내 위치</span>
+                <span class="chart-key"><span class="key-swatch swatch-unluckier"></span>나보다 운 나쁜 구간</span>
+                <span class="chart-key"><span class="key-line line-mean"></span>평균(기댓값)</span>
+                <span class="chart-key"><span class="key-line line-median"></span>중앙값(50%)</span>
+              </div>
+              <div id="chart-hover-readout" class="hover-readout">그래프 위에 마우스를 올리면 해당 횟수의 정확한 확률을 확인할 수 있습니다.</div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- Transparent Formula & Assumptions Note (Full Width Below) -->
+      <article class="panel assumptions-card">
+        <h3 class="assumptions-title">적용된 확률 모델 및 계산 근거</h3>
+        <ul id="assumptions-list" class="assumptions-list"></ul>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>서버 통신 없이 브라우저에서 100% 로컬 수학 계산(이산 PMF/CDF · 합성곱)으로 동작하는 정적 웹페이지입니다.</p>
+    </footer>
+  </div>
+</body>
+</html>

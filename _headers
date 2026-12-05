@@ -1,0 +1,15 @@
+/*
+  Static hosting HTTP security headers (Netlify / Cloudflare Pages compatible).
+  TODO(security): This app is a pure client-side static calculator with no backend,
+  authentication, session, database, or file uploads. If backend APIs, user accounts,
+  or persistent storage are added later, implement server-side authentication,
+  __Host- HttpOnly/Secure/SameSite session cookies, CSRF protection, rate limiting,
+  and parameterized database queries.
+*/
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none';
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+*/
