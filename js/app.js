@@ -34,11 +34,18 @@
   const dom = {
     body: document.body,
     gameTabs: Array.prototype.slice.call(document.querySelectorAll('[data-game-tab]')),
+    otherGameWrap: document.getElementById('other-game-wrap'),
+    otherGameTrigger: document.getElementById('other-game-trigger'),
+    otherTabKicker: document.getElementById('other-tab-kicker'),
+    otherTabTitle: document.getElementById('other-tab-title'),
+    otherGameMenu: document.getElementById('other-game-menu'),
     hoyoSubSelector: document.getElementById('hoyo-sub-selector'),
     hoyoTitleButtons: Array.prototype.slice.call(document.querySelectorAll('[data-hoyo-title]')),
     hoyoKindButtons: Array.prototype.slice.call(document.querySelectorAll('[data-hoyo-kind]')),
     nikkeSubSelector: document.getElementById('nikke-sub-selector'),
     nikkeBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-nikke-banner]')),
+    wuwaSubSelector: document.getElementById('wuwa-sub-selector'),
+    wuwaBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-wuwa-banner]')),
     bannerRatePill: document.getElementById('banner-rate-pill'),
     pityGuaranteeGroup: document.getElementById('pity-guarantee-group'),
     guaranteeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-guarantee]')),
@@ -107,13 +114,91 @@
     if (banner.engine === 'pity') {
       const remainingFirst = banner.hardPity - state.initialStack;
       const radianceWin = getEffectiveRadianceWinRate(banner);
-      const effectiveWin = state.guaranteed ? 1.0 : (radianceWin !== null ? radianceWin : banner.featuredWinRate);
+      const effectiveWin = (state.guaranteed || banner.alwaysGuaranteed)
+        ? 1.0
+        : (radianceWin !== null ? radianceWin : banner.featuredWinRate);
       return effectiveWin >= 1.0 ? remainingFirst : remainingFirst + banner.hardPity;
     }
     if (banner.engine === 'ba-stack') {
       return banner.hardPityPull - state.initialStack;
     }
     return banner.maxAllowedPulls || 1000;
+  }
+
+  function renderOtherGameMenu() {
+    const ids = GamesData.OTHER_GAME_IDS || [];
+    const fragment = document.createDocumentFragment();
+
+    for (let i = 0; i < ids.length; i += 1) {
+      const game = GamesData.getGame(ids[i]);
+      if (!game) continue;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'other-menu-item';
+      btn.setAttribute('role', 'menuitem');
+      btn.setAttribute('data-other-game', game.id);
+
+      const dot = document.createElement('span');
+      dot.className = 'other-menu-dot';
+      btn.appendChild(dot);
+
+      const textWrap = document.createElement('span');
+      textWrap.className = 'other-menu-text';
+
+      const title = document.createElement('span');
+      title.className = 'other-menu-title';
+      title.textContent = game.name;
+      textWrap.appendChild(title);
+
+      const meta = document.createElement('span');
+      meta.className = 'other-menu-meta';
+      meta.textContent = game.menuMeta || '';
+      textWrap.appendChild(meta);
+
+      btn.appendChild(textWrap);
+      btn.addEventListener('click', function () {
+        closeOtherMenu(true);
+        handleGameSwitch(game.id);
+      });
+
+      fragment.appendChild(btn);
+    }
+
+    dom.otherGameMenu.replaceChildren(fragment);
+  }
+
+  function syncOtherMenuState() {
+    const activeGame = GamesData.getGame(state.gameId);
+    const isOtherActive = Boolean(activeGame && activeGame.isOtherGame);
+
+    dom.otherGameTrigger.classList.toggle('is-active', isOtherActive);
+    if (isOtherActive) {
+      dom.otherGameTrigger.setAttribute('data-active-other', activeGame.id);
+      dom.otherTabKicker.textContent = activeGame.kicker || 'MORE';
+      dom.otherTabTitle.textContent = (activeGame.shortName || activeGame.name) + ' ▾';
+    } else {
+      dom.otherGameTrigger.removeAttribute('data-active-other');
+      dom.otherTabKicker.textContent = 'MORE';
+      dom.otherTabTitle.textContent = '기타 ▾';
+    }
+
+    const menuItems = dom.otherGameMenu.querySelectorAll('[data-other-game]');
+    for (let i = 0; i < menuItems.length; i += 1) {
+      const item = menuItems[i];
+      item.classList.toggle('is-active', item.getAttribute('data-other-game') === state.gameId);
+    }
+  }
+
+  function closeOtherMenu(suppressHoverUntilLeave) {
+    dom.otherGameWrap.classList.remove('is-open');
+    dom.otherGameTrigger.setAttribute('aria-expanded', 'false');
+    if (suppressHoverUntilLeave) {
+      dom.otherGameWrap.classList.add('is-closing');
+      if (document.activeElement && dom.otherGameWrap.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
   }
 
   function renderQuickPresets(banner, maxPulls) {
@@ -165,13 +250,16 @@
 
     const isHoyo = state.gameId === 'hoyoverse';
     const isNikke = state.gameId === 'nikke';
+    const isWuwa = state.gameId === 'wuwa';
     const isPity = banner.engine === 'pity';
     const isBa = banner.engine === 'ba-stack';
+    const showGuarantee = isPity && !banner.alwaysGuaranteed;
     const showRadiance = isPity && banner.supportsCapturingRadiance && !state.guaranteed;
 
     dom.hoyoSubSelector.classList.toggle('is-hidden', !isHoyo);
     dom.nikkeSubSelector.classList.toggle('is-hidden', !isNikke);
-    dom.pityGuaranteeGroup.classList.toggle('is-hidden', !isPity);
+    dom.wuwaSubSelector.classList.toggle('is-hidden', !isWuwa);
+    dom.pityGuaranteeGroup.classList.toggle('is-hidden', !showGuarantee);
     dom.radianceGroup.classList.toggle('is-hidden', !showRadiance);
     dom.initialStackGroup.classList.toggle('is-hidden', !isPity && !isBa);
 
@@ -225,7 +313,7 @@
     if (banner.engine === 'pity') {
       return PityEngine.buildFeaturedDistribution(banner, {
         initialPity: state.initialStack,
-        guaranteed: state.guaranteed,
+        guaranteed: Boolean(state.guaranteed || banner.alwaysGuaranteed),
         winRateOverride: getEffectiveRadianceWinRate(banner)
       });
     }
@@ -275,7 +363,7 @@
     } else if (banner.engine === 'nikke-geometric' && state.userPulls > 200) {
       dom.summaryTotalStack.textContent = '200회 마일리지 기준 초과';
     } else {
-      dom.summaryTotalStack.textContent = state.guaranteed ? '확정 천장 기준' : '0스택 시작 기준';
+      dom.summaryTotalStack.textContent = (state.guaranteed || banner.alwaysGuaranteed) ? '확정 천장 기준' : '0스택 시작 기준';
     }
 
     dom.exactHitProb.textContent = '정확히 ' + state.userPulls + '회째에 획득할 확률: ' + Statistics.formatPercent(evaluation.samePercent);
@@ -350,6 +438,8 @@
 
     syncHoyoBarButtons();
     syncNikkeBarButtons();
+    syncWuwaBarButtons();
+    syncOtherMenuState();
 
     const banner = getCurrentBanner();
     state.userPulls = banner ? banner.defaultPulls : 1;
@@ -410,6 +500,15 @@
     }
   }
 
+  function syncWuwaBarButtons() {
+    for (let i = 0; i < dom.wuwaBannerButtons.length; i += 1) {
+      const btn = dom.wuwaBannerButtons[i];
+      const active = btn.getAttribute('data-wuwa-banner') === state.bannerId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
   function applyHoyoSubSelection() {
     if (!Object.prototype.hasOwnProperty.call(HOYO_BANNER_MAP, state.hoyoTitle)) return;
     const targetBannerId = HOYO_BANNER_MAP[state.hoyoTitle][state.hoyoKind];
@@ -423,6 +522,8 @@
     dom.pullsInput.value = String(state.userPulls);
     syncHoyoBarButtons();
     syncNikkeBarButtons();
+    syncWuwaBarButtons();
+    syncOtherMenuState();
     clearError();
     recalculateAndRender();
   }
@@ -432,9 +533,36 @@
     for (let i = 0; i < dom.gameTabs.length; i += 1) {
       dom.gameTabs[i].addEventListener('click', function (evt) {
         const targetGame = evt.currentTarget.getAttribute('data-game-tab');
+        closeOtherMenu(false);
         handleGameSwitch(targetGame);
       });
     }
+
+    // 1-a. 4th slot "Other" dropdown (hover + click/touch + Escape + outside click)
+    dom.otherGameTrigger.addEventListener('click', function () {
+      dom.otherGameWrap.classList.remove('is-closing');
+      const willOpen = !dom.otherGameWrap.classList.contains('is-open');
+      dom.otherGameWrap.classList.toggle('is-open', willOpen);
+      dom.otherGameTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    dom.otherGameWrap.addEventListener('mouseleave', function () {
+      dom.otherGameWrap.classList.remove('is-closing');
+      dom.otherGameWrap.classList.remove('is-open');
+      dom.otherGameTrigger.setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('click', function (evt) {
+      if (!dom.otherGameWrap.contains(evt.target)) {
+        closeOtherMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (evt) {
+      if (evt.key === 'Escape') {
+        closeOtherMenu(true);
+      }
+    });
 
     // 1-b. HoYoverse 3x2 thin bar selector
     for (let i = 0; i < dom.hoyoTitleButtons.length; i += 1) {
@@ -466,6 +594,30 @@
         state.userPulls = banner.defaultPulls;
         dom.pullsInput.value = String(state.userPulls);
         syncNikkeBarButtons();
+        clearError();
+        recalculateAndRender();
+      });
+    }
+
+    // 1-d. Wuthering Waves 2-way thin bar selector
+    for (let i = 0; i < dom.wuwaBannerButtons.length; i += 1) {
+      dom.wuwaBannerButtons[i].addEventListener('click', function (evt) {
+        const targetBannerId = evt.currentTarget.getAttribute('data-wuwa-banner');
+        const banner = GamesData.getBanner('wuwa', targetBannerId);
+        if (!banner) return;
+        state.bannerId = banner.id;
+        state.guaranteed = false;
+        state.initialStack = 0;
+        state.userPulls = banner.defaultPulls;
+        dom.initialStackInput.value = '0';
+        dom.pullsInput.value = String(state.userPulls);
+        for (let j = 0; j < dom.guaranteeButtons.length; j += 1) {
+          const b = dom.guaranteeButtons[j];
+          const isGuar = b.getAttribute('data-guarantee') === 'true';
+          b.classList.toggle('is-active', !isGuar);
+          b.setAttribute('aria-pressed', !isGuar ? 'true' : 'false');
+        }
+        syncWuwaBarButtons();
         clearError();
         recalculateAndRender();
       });
@@ -584,6 +736,7 @@
   }
 
   function init() {
+    renderOtherGameMenu();
     bindEvents();
     handleGameSwitch('hoyoverse');
   }

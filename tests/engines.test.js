@@ -155,6 +155,43 @@ test('NIKKE uncapped geometric distribution supports 200+ pulls and matches exac
   assert.equal(eval1.tier.code, 'mythic');
 });
 
+test('Wuthering Waves 3-tier piecewise soft pity matches exact benchmarks for character and 100% weapon', () => {
+  const wuwaChar = GamesData.getBanner('wuwa', 'wuwa-char');
+  const wuwaWeapon = GamesData.getBanner('wuwa', 'wuwa-weapon');
+
+  // Verify piecewise single-pull rates at key boundaries
+  assert.equal(PityEngine.getSinglePullProbability(65, wuwaChar), 0.008);
+  assert.ok(Math.abs(PityEngine.getSinglePullProbability(66, wuwaChar) - 0.048) < 1e-9);
+  assert.ok(Math.abs(PityEngine.getSinglePullProbability(70, wuwaChar) - 0.208) < 1e-9);
+  assert.ok(Math.abs(PityEngine.getSinglePullProbability(71, wuwaChar) - 0.288) < 1e-9);
+  assert.ok(Math.abs(PityEngine.getSinglePullProbability(75, wuwaChar) - 0.608) < 1e-9);
+  assert.ok(Math.abs(PityEngine.getSinglePullProbability(76, wuwaChar) - 0.708) < 1e-9);
+  assert.equal(PityEngine.getSinglePullProbability(79, wuwaChar), 1.0);
+  assert.equal(PityEngine.getSinglePullProbability(80, wuwaChar), 1.0);
+
+  // Character non-guaranteed (50/50 -> max 160)
+  const charDist = PityEngine.buildFeaturedDistribution(wuwaChar, { initialPity: 0, guaranteed: false });
+  assert.equal(charDist.maxPulls, 160);
+  assert.ok(Math.abs(sumArray(charDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(charDist.singleCycleExpected - 54.1027) < 0.01);
+  assert.ok(Math.abs(charDist.expectedPulls - 81.154) < 0.02);
+  assert.equal(charDist.medianPulls, 73);
+
+  // Weapon 100% guaranteed (no 50/50 -> max 80, pull 80 still accepted with CDF = 1)
+  const weaponDist = PityEngine.buildFeaturedDistribution(wuwaWeapon, { initialPity: 0, guaranteed: false });
+  assert.equal(weaponDist.maxPulls, 80);
+  assert.equal(weaponDist.effectiveWinRate, 1.0);
+  assert.ok(Math.abs(sumArray(weaponDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(weaponDist.expectedPulls - 54.1027) < 0.01);
+  assert.equal(weaponDist.medianPulls, 68);
+  assert.equal(weaponDist.getCdf(80), 1.0);
+
+  // Carryover initialPity = 30 on weapon -> max 50 pulls
+  const weaponCarry = PityEngine.buildFeaturedDistribution(wuwaWeapon, { initialPity: 30, guaranteed: false });
+  assert.equal(weaponCarry.maxPulls, 50);
+  assert.ok(Math.abs(sumArray(weaponCarry.pmf) - 1.0) < 1e-9);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

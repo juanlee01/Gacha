@@ -19,6 +19,14 @@
     3: 1.0
   });
 
+  const WUWA_SOFT_PITY_TIERS = Object.freeze([
+    Object.freeze({ start: 66, end: 70, slope: 0.04 }),
+    Object.freeze({ start: 71, end: 75, slope: 0.08 }),
+    Object.freeze({ start: 76, end: 79, slope: 0.10 })
+  ]);
+
+  const OTHER_GAME_IDS = Object.freeze(['wuwa']);
+
   const GAMES = Object.freeze({
     hoyoverse: {
       id: 'hoyoverse',
@@ -216,6 +224,58 @@
           ]
         }
       ]
+    },
+
+    wuwa: {
+      id: 'wuwa',
+      name: '명조: 워더링 웨이브',
+      shortName: '명조',
+      kicker: 'WuWa',
+      menuMeta: '80천장 · 무기 100% 확정',
+      isOtherGame: true,
+      defaultBannerId: 'wuwa-char',
+      banners: [
+        {
+          id: 'wuwa-char',
+          label: '명조 — 캐릭터 이벤트 튜닝',
+          shortRate: '기본 0.8% · 80천장',
+          description: '66회부터 3단계 소프트 천장, 80회 하드 천장. 반천장 50/50 → 실패 시 다음 5성 100% 확정.',
+          engine: 'pity',
+          baseRate: 0.008,
+          softPityTiers: WUWA_SOFT_PITY_TIERS,
+          hardPity: 80,
+          featuredWinRate: 0.5,
+          alwaysGuaranteed: false,
+          supportsCapturingRadiance: false,
+          defaultPulls: 68,
+          presets: [1, 10, 40, 68, 80, 140],
+          assumptions: [
+            '기본 5성 확률 0.8%, 80회 하드 천장 (공식 종합 확률 1.8%, 커뮤니티 대규모 통계 역산 3단계 소프트 천장 모델: 66~70회 +4%/회, 71~75회 +8%/회, 76~78회 +10%/회, 79회 100% 도달).',
+            '단일 5성 기댓값 54.10회(종합 1.848%), 0스택 비확정(50/50) 픽업 캐릭터 기댓값 81.15회 · 중앙값 73회입니다.',
+            '시작 시 반천장/확정 천장 상태 및 기존 누적 스택(0~79회)을 조건부 확률과 합성곱으로 정확히 계산합니다.'
+          ]
+        },
+        {
+          id: 'wuwa-weapon',
+          label: '명조 — 무기 이벤트 튜닝 (100% 확정)',
+          shortRate: '기본 0.8% · 픽뚫 없음',
+          description: '66회부터 3단계 소프트 천장, 80회 하드 천장. 픽뚫 없이 5성 무기 획득 시 100% 픽업 전용 무기 확정.',
+          engine: 'pity',
+          baseRate: 0.008,
+          softPityTiers: WUWA_SOFT_PITY_TIERS,
+          hardPity: 80,
+          featuredWinRate: 1.0,
+          alwaysGuaranteed: true,
+          supportsCapturingRadiance: false,
+          defaultPulls: 68,
+          presets: [1, 10, 35, 68, 80],
+          assumptions: [
+            '기본 5성 무기 확률 0.8%, 80회 하드 천장 (캐릭터 튜닝과 동일한 66회 시작 3단계 소프트 천장 적용).',
+            '명조 전용 무기 튜닝은 반천장(픽뚫)이 없으며, 5성 무기가 등장하면 100% 확률로 픽업 무기가 확정 지급됩니다.',
+            '0스택 시작 기준 기댓값 54.10회, 중앙값 68회이며 기존 누적 스택(0~79회)을 입력해 남은 확률 분포를 계산할 수 있습니다.'
+          ]
+        }
+      ]
     }
   });
 
@@ -236,6 +296,7 @@
 
   return {
     GAMES: GAMES,
+    OTHER_GAME_IDS: OTHER_GAME_IDS,
     CAPTURING_RADIANCE_RATES: CAPTURING_RADIANCE_RATES,
     getGame: getGame,
     getBanner: getBanner

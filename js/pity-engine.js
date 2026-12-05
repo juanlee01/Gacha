@@ -10,8 +10,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : window, function () {
   /**
    * Returns single-pull probability for the given 1-based pity counter.
+   * Supports both single-slope soft pity (HoYoverse) and multi-tier piecewise
+   * soft pity (Wuthering Waves).
    * @param {number} pityIndex 1-based pull number since last 5★/S-rank
-   * @param {{ baseRate: number, softPityStart: number, softPitySlope: number, hardPity: number }} config
+   * @param {{ baseRate: number, softPityStart?: number, softPitySlope?: number, softPityTiers?: Array<{start:number,end:number,slope:number}>, hardPity: number }} config
    * @returns {number}
    */
   function getSinglePullProbability(pityIndex, config) {
@@ -21,6 +23,20 @@
     if (pityIndex >= config.hardPity) {
       return 1.0;
     }
+
+    if (Array.isArray(config.softPityTiers) && config.softPityTiers.length > 0) {
+      let rate = config.baseRate;
+      for (let i = 0; i < config.softPityTiers.length; i += 1) {
+        const tier = config.softPityTiers[i];
+        if (pityIndex < tier.start) {
+          break;
+        }
+        const steps = Math.min(pityIndex, tier.end) - tier.start + 1;
+        rate += tier.slope * steps;
+      }
+      return rate >= 1.0 ? 1.0 : rate;
+    }
+
     if (pityIndex < config.softPityStart) {
       return config.baseRate;
     }

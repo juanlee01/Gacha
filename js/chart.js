@@ -119,7 +119,7 @@
 
     const chartMax = distribution.chartMax;
     const viewW = 720;
-    const viewH = 216;
+    const viewH = 200;
     const padL = 50;
     const padR = 18;
     const padT = 28;

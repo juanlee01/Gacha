@@ -53,6 +53,15 @@ body[data-game="nikke"] {
   --median-line: #fbbf24;
 }
 
+body[data-game="wuwa"] {
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.16);
+  --accent-strong: #5eead4;
+  --accent-secondary: #818cf8;
+  --mean-line: #fbbf24;
+  --median-line: #c084fc;
+}
+
 *,
 *::before,
 *::after {
@@ -102,8 +111,8 @@ body {
 
 .game-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .game-tab[data-game-tab="hoyoverse"] {
@@ -124,16 +133,28 @@ body {
   --tab-border-muted: rgba(251, 113, 133, 0.35);
 }
 
+.game-tab-more {
+  --tab-accent: #a78bfa;
+  --tab-accent-strong: #c4b5fd;
+  --tab-border-muted: rgba(167, 139, 250, 0.35);
+}
+
+.game-tab-more[data-active-other="wuwa"] {
+  --tab-accent: #2dd4bf;
+  --tab-accent-strong: #5eead4;
+  --tab-border-muted: rgba(45, 212, 191, 0.35);
+}
+
 .game-tab {
   appearance: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   width: 100%;
   aspect-ratio: 1 / 1;
-  padding: 10px 8px;
+  padding: 8px 4px;
   border-radius: var(--radius-md);
   border: 1px solid var(--tab-border-muted);
   background: var(--bg-surface);
@@ -156,25 +177,113 @@ body {
 }
 
 .game-tab-kicker {
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--tab-accent-strong);
+  line-height: 1.15;
 }
 
 .game-tab-title {
-  font-size: 0.96rem;
+  font-size: 0.92rem;
   font-weight: 800;
   line-height: 1.2;
   word-break: keep-all;
 }
 
-.game-tab-meta {
+/* 4th Slot Hover / Click Dropdown Menu */
+.game-more-wrap {
+  position: relative;
+}
+
+.game-more-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  padding-top: 6px;
+  min-width: 215px;
+  z-index: 30;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+}
+
+.game-more-wrap:hover:not(.is-closing) .game-more-dropdown,
+.game-more-wrap:focus-within:not(.is-closing) .game-more-dropdown,
+.game-more-wrap.is-open .game-more-dropdown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.game-more-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.62);
+}
+
+.other-menu-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.other-menu-item:hover,
+.other-menu-item:focus-visible {
+  outline: none;
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--border-strong);
+}
+
+.other-menu-item.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.other-menu-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: #2dd4bf;
+}
+
+.other-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.other-menu-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.other-menu-meta {
   font-size: 0.7rem;
   color: var(--text-secondary);
-  line-height: 1.25;
-  word-break: keep-all;
+  line-height: 1.2;
 }
 
 /* HoYoverse 3x2 Thin Bar Selector */
