@@ -218,6 +218,33 @@ test('Girls Frontline 2 doll (80 pity, 50/50) and weapon (70 pity, 75/25) match 
   assert.equal(weaponDist.medianPulls, 55);
 });
 
+test('Limbus Company 000 Identity (1.45%) and E.G.O (0.65%) with 200 Ideality spark match benchmarks', () => {
+  const limbus000 = GamesData.getBanner('limbus', 'limbus-000');
+  const limbusEgo = GamesData.getBanner('limbus', 'limbus-ego');
+
+  const dist000 = GeometricEngine.buildCappedGeometricDistribution(limbus000);
+  assert.equal(dist000.maxPulls, 200);
+  assert.ok(Math.abs(sumArray(dist000.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(dist000.expectedPulls - 65.25) < 0.02);
+  assert.equal(dist000.medianPulls, 48);
+  assert.ok(Math.abs(dist000.missAtCap * 100 - 5.39) < 0.02);
+
+  const eval000At200 = Statistics.evaluateLuck(dist000, 200);
+  assert.equal(eval000At200.isCeilingSpike, true);
+  assert.match(eval000At200.headline, /하위 5\.47%/);
+
+  const distEgo = GeometricEngine.buildCappedGeometricDistribution(limbusEgo);
+  assert.equal(distEgo.maxPulls, 200);
+  assert.ok(Math.abs(sumArray(distEgo.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(distEgo.expectedPulls - 112.10) < 0.02);
+  assert.equal(distEgo.medianPulls, 107);
+  assert.ok(Math.abs(distEgo.missAtCap * 100 - 27.14) < 0.02);
+
+  const evalEgoAt200 = Statistics.evaluateLuck(distEgo, 200);
+  assert.equal(evalEgoAt200.isCeilingSpike, true);
+  assert.match(evalEgoAt200.headline, /하위 27\.3%/);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

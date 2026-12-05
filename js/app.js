@@ -48,6 +48,8 @@
     wuwaBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-wuwa-banner]')),
     gfl2SubSelector: document.getElementById('gfl2-sub-selector'),
     gfl2BannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-gfl2-banner]')),
+    limbusSubSelector: document.getElementById('limbus-sub-selector'),
+    limbusBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-limbus-banner]')),
     bannerRatePill: document.getElementById('banner-rate-pill'),
     pityGuaranteeGroup: document.getElementById('pity-guarantee-group'),
     guaranteeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-guarantee]')),
@@ -123,6 +125,9 @@
     }
     if (banner.engine === 'ba-stack') {
       return banner.hardPityPull - state.initialStack;
+    }
+    if (banner.engine === 'capped-geometric') {
+      return banner.hardPityPull;
     }
     return banner.maxAllowedPulls || 1000;
   }
@@ -255,6 +260,7 @@
     const isNikke = state.gameId === 'nikke';
     const isWuwa = state.gameId === 'wuwa';
     const isGfl2 = state.gameId === 'gfl2';
+    const isLimbus = state.gameId === 'limbus';
     const isPity = banner.engine === 'pity';
     const isBa = banner.engine === 'ba-stack';
     const showGuarantee = isPity && !banner.alwaysGuaranteed;
@@ -264,6 +270,7 @@
     dom.nikkeSubSelector.classList.toggle('is-hidden', !isNikke);
     dom.wuwaSubSelector.classList.toggle('is-hidden', !isWuwa);
     dom.gfl2SubSelector.classList.toggle('is-hidden', !isGfl2);
+    dom.limbusSubSelector.classList.toggle('is-hidden', !isLimbus);
     dom.pityGuaranteeGroup.classList.toggle('is-hidden', !showGuarantee);
     dom.radianceGroup.classList.toggle('is-hidden', !showRadiance);
     dom.initialStackGroup.classList.toggle('is-hidden', !isPity && !isBa);
@@ -326,6 +333,9 @@
       return GeometricEngine.buildBlueArchiveStackDistribution(banner, {
         initialStack: state.initialStack
       });
+    }
+    if (banner.engine === 'capped-geometric') {
+      return GeometricEngine.buildCappedGeometricDistribution(banner);
     }
     return GeometricEngine.buildUncappedGeometricDistribution(banner, {
       userPulls: state.userPulls
@@ -445,6 +455,7 @@
     syncNikkeBarButtons();
     syncWuwaBarButtons();
     syncGfl2BarButtons();
+    syncLimbusBarButtons();
     syncOtherMenuState();
 
     const banner = getCurrentBanner();
@@ -524,6 +535,15 @@
     }
   }
 
+  function syncLimbusBarButtons() {
+    for (let i = 0; i < dom.limbusBannerButtons.length; i += 1) {
+      const btn = dom.limbusBannerButtons[i];
+      const active = btn.getAttribute('data-limbus-banner') === state.bannerId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
   function applyHoyoSubSelection() {
     if (!Object.prototype.hasOwnProperty.call(HOYO_BANNER_MAP, state.hoyoTitle)) return;
     const targetBannerId = HOYO_BANNER_MAP[state.hoyoTitle][state.hoyoKind];
@@ -539,6 +559,7 @@
     syncNikkeBarButtons();
     syncWuwaBarButtons();
     syncGfl2BarButtons();
+    syncLimbusBarButtons();
     syncOtherMenuState();
     clearError();
     recalculateAndRender();
@@ -658,6 +679,22 @@
           b.setAttribute('aria-pressed', !isGuar ? 'true' : 'false');
         }
         syncGfl2BarButtons();
+        clearError();
+        recalculateAndRender();
+      });
+    }
+
+    // 1-f. Limbus Company 2-way thin bar selector
+    for (let i = 0; i < dom.limbusBannerButtons.length; i += 1) {
+      dom.limbusBannerButtons[i].addEventListener('click', function (evt) {
+        const targetBannerId = evt.currentTarget.getAttribute('data-limbus-banner');
+        const banner = GamesData.getBanner('limbus', targetBannerId);
+        if (!banner) return;
+        state.bannerId = banner.id;
+        state.initialStack = 0;
+        state.userPulls = banner.defaultPulls;
+        dom.pullsInput.value = String(state.userPulls);
+        syncLimbusBarButtons();
         clearError();
         recalculateAndRender();
       });

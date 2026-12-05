@@ -175,8 +175,79 @@
     };
   }
 
+  /**
+   * Capped Geometric Distribution (independent trials + hard pity / spark at N):
+   * Used by Limbus Company (200 Ideality spark) and FGO (330 hard pity).
+   * @param {{ baseRate: number, hardPityPull: number, hardPityLabel?: string, hardPityNote?: string }} config
+   */
+  function buildCappedGeometricDistribution(config) {
+    const rate = config.baseRate;
+    const hardPityPull = config.hardPityPull;
+
+    if (rate <= 0 || rate >= 1) {
+      throw new RangeError('baseRate must be strictly between 0 and 1.');
+    }
+    if (!Number.isInteger(hardPityPull) || hardPityPull < 1) {
+      throw new RangeError('hardPityPull must be a positive integer.');
+    }
+
+    const pmf = new Array(hardPityPull + 1).fill(0);
+    const cdf = new Array(hardPityPull + 1).fill(0);
+
+    let survival = 1.0;
+    let cumulative = 0;
+    let expectedPulls = 0;
+    let medianPulls = hardPityPull;
+    let medianFound = false;
+
+    for (let k = 1; k <= hardPityPull; k += 1) {
+      const p = k === hardPityPull ? 1.0 : rate;
+      pmf[k] = survival * p;
+      survival *= (1.0 - p);
+
+      cumulative += pmf[k];
+      cdf[k] = k === hardPityPull ? 1.0 : Math.min(1.0, cumulative);
+      expectedPulls += k * pmf[k];
+
+      if (!medianFound && cdf[k] >= 0.5) {
+        medianPulls = k;
+        medianFound = true;
+      }
+    }
+
+    const missAllBeforeSpark = Math.pow(1.0 - rate, hardPityPull);
+
+    return {
+      kind: 'finite',
+      pmf: pmf,
+      cdf: cdf,
+      maxPulls: hardPityPull,
+      chartMax: hardPityPull,
+      expectedPulls: expectedPulls,
+      medianPulls: medianPulls,
+      initialStack: 0,
+      missAtCap: missAllBeforeSpark,
+      milestones: [],
+      kpiMilestone: {
+        label: config.hardPityLabel || (hardPityPull + '회 천장 도달률'),
+        value: (pmf[hardPityPull] * 100).toFixed(2) + '%',
+        note: config.hardPityNote || (hardPityPull + '회 내 미획득 ' + (missAllBeforeSpark * 100).toFixed(2) + '%')
+      },
+      getPmf: function (k) {
+        if (!Number.isInteger(k) || k < 1 || k > hardPityPull) return 0;
+        return pmf[k];
+      },
+      getCdf: function (k) {
+        if (!Number.isInteger(k) || k < 1) return 0;
+        if (k >= hardPityPull) return 1.0;
+        return cdf[k];
+      }
+    };
+  }
+
   return {
     buildBlueArchiveStackDistribution: buildBlueArchiveStackDistribution,
-    buildUncappedGeometricDistribution: buildUncappedGeometricDistribution
+    buildUncappedGeometricDistribution: buildUncappedGeometricDistribution,
+    buildCappedGeometricDistribution: buildCappedGeometricDistribution
   };
 });

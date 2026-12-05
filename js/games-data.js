@@ -25,7 +25,7 @@
     Object.freeze({ start: 76, end: 79, slope: 0.10 })
   ]);
 
-  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2']);
+  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus']);
 
   const GAMES = Object.freeze({
     hoyoverse: {
@@ -327,6 +327,54 @@
             '기본 정예(5성) 무기 확률 0.7%, 50회 무획득 이후 51회부터 회당 +5.25% 소프트 천장, 70회 하드 천장 (단일 정예 무기 기댓값 45.86회, 종합 확률 2.180% ≈ 공식 2.18%).',
             '75/25 픽업 구조이며 비픽업 무기 등장 시 다음 정예 무기는 100% 픽업 확정입니다 (0스택 비확정 기댓값 57.33회 · 중앙값 55회, 최대 140회).',
             '기존 누적 스택(0~69회) 및 확정 천장 상태를 반영해 정확한 이산 분포를 계산합니다.'
+          ]
+        }
+      ]
+    },
+
+    limbus: {
+      id: 'limbus',
+      name: '림버스 컴퍼니',
+      shortName: '림버스',
+      kicker: 'LIMBUS',
+      menuMeta: '3성 1.45% · E.G.O 0.65% · 200천장',
+      isOtherGame: true,
+      defaultBannerId: 'limbus-000',
+      banners: [
+        {
+          id: 'limbus-000',
+          label: '림버스 컴퍼니 — 픽업 3성(000) 인격',
+          shortRate: '픽업 1.45% · 200 이상 천장',
+          description: '3성 전체 2.9% 중 픽업 인격 1.45% 독립 시행(소프트 천장 없음). 200회 도달 시 이상(Ideality)으로 확정 교환.',
+          engine: 'capped-geometric',
+          baseRate: 0.0145,
+          hardPityPull: 200,
+          hardPityLabel: '200회 이상 천장 도달률',
+          hardPityNote: '200회 내 미획득 5.39%',
+          defaultPulls: 48,
+          presets: [1, 10, 30, 48, 100, 150, 200],
+          assumptions: [
+            '3성(000) 인격 전체 확률 2.9% 중 단일 픽업 인격 확률 1.45%(50%), 소프트 천장 없는 독립 시행 기하분포 적용.',
+            '200회 추출 시 이상(Ideality) 200포인트로 픽업 대상 확정 교환 (천장 포함 기댓값 65.25회 · 중앙값 48회, 200회 미획득 확률 5.39%).',
+            '10연차 10번째 슬롯의 2성(00) 이상 확정은 3성 확률(2.9%)에 영향을 주지 않으며, 이상 포인트는 배너 종료 시 이월되지 않습니다.'
+          ]
+        },
+        {
+          id: 'limbus-ego',
+          label: '림버스 컴퍼니 — 픽업 E.G.O',
+          shortRate: '픽업 0.65% · 200 이상 천장',
+          description: 'E.G.O 전체 1.3% 중 픽업 E.G.O 0.65% 독립 시행. 200회 도달 시 이상(Ideality)으로 확정 교환.',
+          engine: 'capped-geometric',
+          baseRate: 0.0065,
+          hardPityPull: 200,
+          hardPityLabel: '200회 이상 천장 도달률',
+          hardPityNote: '200회 내 미획득 27.14%',
+          defaultPulls: 100,
+          presets: [1, 10, 50, 100, 150, 200],
+          assumptions: [
+            'E.G.O 전체 확률 1.3% 중 단일 픽업 E.G.O 기본 확률 0.65%(50%), 소프트 천장 없는 독립 시행 기하분포 적용.',
+            '200회 추출 시 이상(Ideality) 200포인트로 확정 교환 (천장 포함 기댓값 112.10회 · 중앙값 107회, 200회 미획득 확률 27.14%).',
+            '참고: 이미 보유한 E.G.O는 풀에서 영구 제외되므로, 상시 E.G.O를 모두 보유한 계정은 실제 픽업 확률이 최대 1.3%까지 높아집니다.'
           ]
         }
       ]
