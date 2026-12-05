@@ -25,7 +25,7 @@
     Object.freeze({ start: 76, end: 79, slope: 0.10 })
   ]);
 
-  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus']);
+  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus', 'fgo']);
 
   const GAMES = Object.freeze({
     hoyoverse: {
@@ -375,6 +375,37 @@
             'E.G.O 전체 확률 1.3% 중 단일 픽업 E.G.O 기본 확률 0.65%(50%), 소프트 천장 없는 독립 시행 기하분포 적용.',
             '200회 추출 시 이상(Ideality) 200포인트로 확정 교환 (천장 포함 기댓값 112.10회 · 중앙값 107회, 200회 미획득 확률 27.14%).',
             '참고: 이미 보유한 E.G.O는 풀에서 영구 제외되므로, 상시 E.G.O를 모두 보유한 계정은 실제 픽업 확률이 최대 1.3%까지 높아집니다.'
+          ]
+        }
+      ]
+    },
+
+    fgo: {
+      id: 'fgo',
+      name: '페이트/그랜드 오더',
+      shortName: '페그오',
+      kicker: 'FGO',
+      menuMeta: '단독 픽업 0.8% · 330천장(900돌)',
+      isOtherGame: true,
+      defaultBannerId: 'fgo-solo',
+      banners: [
+        {
+          id: 'fgo-solo',
+          label: 'FGO — 단독 픽업 5성(SSR) 서번트',
+          shortRate: '픽업 0.8% · 330천장',
+          description: '5성 전체 1.0% 중 단독 픽업 0.8% 독립 시행(소프트 천장 없음). 330회째(900 성정석, 10+1 보너스 포함) 1회 한정 픽업 확정.',
+          engine: 'capped-geometric',
+          baseRate: 0.008,
+          hardPityPull: 330,
+          hardPityLabel: '330회 확정 천장 도달률',
+          hardPityNote: '900 성정석(10+1 포함) · 1회 한정',
+          showSaintQuartz: true,
+          defaultPulls: 87,
+          presets: [1, 11, 55, 87, 110, 220, 330],
+          assumptions: [
+            '5성(SSR) 서번트 전체 확률 1.0% 중 단독 픽업 서번트 0.8%(상시 픽뚫 0.2%), 소프트 천장 없는 독립 시행 기하분포 적용.',
+            '330회째 도달 시 픽업 5성 100% 확정 (천장 포함 기댓값 116.17회 · 중앙값 87회, 330천장 도달률 7.12%).',
+            '10+1 보너스 규칙이 반영되어 11회 소환마다 성정석 30개(10회분)가 소모되며, 330천장은 배너당 최초 1회 획득 한정 · 비이월 규칙입니다.'
           ]
         }
       ]

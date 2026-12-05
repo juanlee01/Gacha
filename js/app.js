@@ -375,6 +375,9 @@
     dom.summaryPullsValue.textContent = state.userPulls + '회';
     if (state.initialStack > 0) {
       dom.summaryTotalStack.textContent = '기존 ' + state.initialStack + ' + ' + state.userPulls + ' = ' + (state.initialStack + state.userPulls) + '스택';
+    } else if (banner.showSaintQuartz) {
+      const paidPulls = state.userPulls - Math.floor(state.userPulls / 11);
+      dom.summaryTotalStack.textContent = '약 ' + (paidPulls * 3) + ' 성정석 (10+1 기준)';
     } else if (banner.engine === 'nikke-geometric' && state.userPulls > 200) {
       dom.summaryTotalStack.textContent = '200회 마일리지 기준 초과';
     } else {

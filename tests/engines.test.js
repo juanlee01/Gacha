@@ -245,6 +245,21 @@ test('Limbus Company 000 Identity (1.45%) and E.G.O (0.65%) with 200 Ideality sp
   assert.match(evalEgoAt200.headline, /하위 27\.3%/);
 });
 
+test('FGO solo rate-up SSR (0.8%, 330 hard pity) matches exact mathematical benchmarks', () => {
+  const fgoSolo = GamesData.getBanner('fgo', 'fgo-solo');
+  const dist = GeometricEngine.buildCappedGeometricDistribution(fgoSolo);
+
+  assert.equal(dist.maxPulls, 330);
+  assert.ok(Math.abs(sumArray(dist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(dist.expectedPulls - 116.17) < 0.02);
+  assert.equal(dist.medianPulls, 87);
+  assert.ok(Math.abs(dist.missAtCap * 100 - 7.06) < 0.02);
+
+  const evalAt330 = Statistics.evaluateLuck(dist, 330);
+  assert.equal(evalAt330.isCeilingSpike, true);
+  assert.match(evalAt330.headline, /하위 7\.12%/);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

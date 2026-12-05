@@ -80,6 +80,15 @@ body[data-game="limbus"] {
   --median-line: #fbbf24;
 }
 
+body[data-game="fgo"] {
+  --accent: #818cf8;
+  --accent-soft: rgba(129, 140, 248, 0.18);
+  --accent-strong: #a5b4fc;
+  --accent-secondary: #38bdf8;
+  --mean-line: #38bdf8;
+  --median-line: #fbbf24;
+}
+
 *,
 *::before,
 *::after {
@@ -173,6 +182,12 @@ body {
   --tab-accent: #ef4444;
   --tab-accent-strong: #f87171;
   --tab-border-muted: rgba(239, 68, 68, 0.38);
+}
+
+.game-tab-more[data-active-other="fgo"] {
+  --tab-accent: #818cf8;
+  --tab-accent-strong: #a5b4fc;
+  --tab-border-muted: rgba(129, 140, 248, 0.38);
 }
 
 .game-tab {
@@ -308,6 +323,10 @@ body {
 
 .other-menu-dot[data-game-dot="limbus"] {
   background: #ef4444;
+}
+
+.other-menu-dot[data-game-dot="fgo"] {
+  background: #818cf8;
 }
 
 .other-menu-text {
