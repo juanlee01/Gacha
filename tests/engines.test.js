@@ -285,6 +285,29 @@ test('Neverness to Everness (NTE) board-conversion model matches official 1.88% 
   assert.ok(Math.abs(sumArray(distCarry.pmf) - 1.0) < 1e-9);
 });
 
+test('Azur Promilia character (90 pity, 100%) and equipment (80 pity, 100%) satisfy probability axioms', () => {
+  const apChar = GamesData.getBanner('azur-promilia', 'ap-char');
+  const apEquip = GamesData.getBanner('azur-promilia', 'ap-equip');
+
+  const charDist = PityEngine.buildFeaturedDistribution(apChar, { initialPity: 0, guaranteed: false });
+  assert.equal(charDist.maxPulls, 90);
+  assert.equal(charDist.effectiveWinRate, 1.0);
+  assert.ok(Math.abs(sumArray(charDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(charDist.expectedPulls - 56.70) < 0.02);
+  assert.equal(charDist.medianPulls, 72);
+
+  const equipDist = PityEngine.buildFeaturedDistribution(apEquip, { initialPity: 0, guaranteed: false });
+  assert.equal(equipDist.maxPulls, 80);
+  assert.equal(equipDist.effectiveWinRate, 1.0);
+  assert.ok(Math.abs(sumArray(equipDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(equipDist.expectedPulls - 45.41) < 0.02);
+  assert.equal(equipDist.medianPulls, 58);
+
+  const equipCarry = PityEngine.buildFeaturedDistribution(apEquip, { initialPity: 20, guaranteed: false });
+  assert.equal(equipCarry.maxPulls, 60);
+  assert.ok(Math.abs(sumArray(equipCarry.pmf) - 1.0) < 1e-9);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

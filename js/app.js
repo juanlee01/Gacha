@@ -50,6 +50,8 @@
     gfl2BannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-gfl2-banner]')),
     limbusSubSelector: document.getElementById('limbus-sub-selector'),
     limbusBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-limbus-banner]')),
+    apSubSelector: document.getElementById('ap-sub-selector'),
+    apBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-ap-banner]')),
     bannerRatePill: document.getElementById('banner-rate-pill'),
     pityGuaranteeGroup: document.getElementById('pity-guarantee-group'),
     guaranteeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-guarantee]')),
@@ -261,6 +263,7 @@
     const isWuwa = state.gameId === 'wuwa';
     const isGfl2 = state.gameId === 'gfl2';
     const isLimbus = state.gameId === 'limbus';
+    const isAp = state.gameId === 'azur-promilia';
     const isPity = banner.engine === 'pity';
     const isBa = banner.engine === 'ba-stack';
     const showGuarantee = isPity && !banner.alwaysGuaranteed;
@@ -271,6 +274,7 @@
     dom.wuwaSubSelector.classList.toggle('is-hidden', !isWuwa);
     dom.gfl2SubSelector.classList.toggle('is-hidden', !isGfl2);
     dom.limbusSubSelector.classList.toggle('is-hidden', !isLimbus);
+    dom.apSubSelector.classList.toggle('is-hidden', !isAp);
     dom.pityGuaranteeGroup.classList.toggle('is-hidden', !showGuarantee);
     dom.radianceGroup.classList.toggle('is-hidden', !showRadiance);
     dom.initialStackGroup.classList.toggle('is-hidden', !isPity && !isBa);
@@ -459,6 +463,7 @@
     syncWuwaBarButtons();
     syncGfl2BarButtons();
     syncLimbusBarButtons();
+    syncApBarButtons();
     syncOtherMenuState();
 
     const banner = getCurrentBanner();
@@ -547,6 +552,15 @@
     }
   }
 
+  function syncApBarButtons() {
+    for (let i = 0; i < dom.apBannerButtons.length; i += 1) {
+      const btn = dom.apBannerButtons[i];
+      const active = btn.getAttribute('data-ap-banner') === state.bannerId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
   function applyHoyoSubSelection() {
     if (!Object.prototype.hasOwnProperty.call(HOYO_BANNER_MAP, state.hoyoTitle)) return;
     const targetBannerId = HOYO_BANNER_MAP[state.hoyoTitle][state.hoyoKind];
@@ -563,6 +577,7 @@
     syncWuwaBarButtons();
     syncGfl2BarButtons();
     syncLimbusBarButtons();
+    syncApBarButtons();
     syncOtherMenuState();
     clearError();
     recalculateAndRender();
@@ -698,6 +713,24 @@
         state.userPulls = banner.defaultPulls;
         dom.pullsInput.value = String(state.userPulls);
         syncLimbusBarButtons();
+        clearError();
+        recalculateAndRender();
+      });
+    }
+
+    // 1-g. Azur Promilia 2-way thin bar selector
+    for (let i = 0; i < dom.apBannerButtons.length; i += 1) {
+      dom.apBannerButtons[i].addEventListener('click', function (evt) {
+        const targetBannerId = evt.currentTarget.getAttribute('data-ap-banner');
+        const banner = GamesData.getBanner('azur-promilia', targetBannerId);
+        if (!banner) return;
+        state.bannerId = banner.id;
+        state.guaranteed = false;
+        state.initialStack = 0;
+        state.userPulls = banner.defaultPulls;
+        dom.initialStackInput.value = '0';
+        dom.pullsInput.value = String(state.userPulls);
+        syncApBarButtons();
         clearError();
         recalculateAndRender();
       });

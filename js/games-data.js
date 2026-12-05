@@ -25,7 +25,7 @@
     Object.freeze({ start: 76, end: 79, slope: 0.10 })
   ]);
 
-  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus', 'fgo', 'nte']);
+  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2', 'limbus', 'fgo', 'nte', 'azur-promilia']);
 
   const GAMES = Object.freeze({
     hoyoverse: {
@@ -438,6 +438,60 @@
             '기본 S급 확률 0.99%(1~70회), 70회 무획득 시 71~89회 보드판 전환 고정 19.59%, 90회 100% 하드 천장 (모델 종합 확률 1.880% = 공식 1.88%).',
             '픽뚫(50/50)이 없어 S급 등장 시 100% 현재 픽업 한정 캐릭터가 지급됩니다 (0스택 기댓값 53.18회 · 중앙값 70회, 90천장 도달률 약 0.80%).',
             '기존 누적 스택(0~89회)은 다음 한정 캐릭터 배너로 이월되며, 무기(아크) 가챠는 10연차 전용 세부 확률 확정 후 추가 예정입니다.'
+          ]
+        }
+      ]
+    },
+
+    'azur-promilia': {
+      id: 'azur-promilia',
+      name: '아주르 프로밀리아',
+      shortName: '아주르',
+      kicker: 'AZUR',
+      menuMeta: '픽뚫 없음 · 캐릭터 90 / 영자 80',
+      isOtherGame: true,
+      defaultBannerId: 'ap-char',
+      banners: [
+        {
+          id: 'ap-char',
+          label: '아주르 프로밀리아 — 운명 관측 (한정 캐릭터)',
+          shortRate: '기본 0.8% · 픽뚫 없음',
+          description: '71회부터 소프트 천장, 90회 하드 천장. 픽뚫(50/50) 없이 5성 등장 시 100% 픽업 캐릭터 확정.',
+          engine: 'pity',
+          baseRate: 0.008,
+          softPityStart: 71,
+          softPitySlope: 0.05,
+          hardPity: 90,
+          featuredWinRate: 1.0,
+          alwaysGuaranteed: true,
+          supportsCapturingRadiance: false,
+          defaultPulls: 72,
+          presets: [1, 10, 40, 71, 72, 90],
+          assumptions: [
+            '공식 발표 기준(2026.11.26 출시): 기본 5성 확률 0.8%, 71회부터 소프트 천장, 90회 하드 천장, 픽뚫 없는 100% 픽업 확정.',
+            '소프트 천장 세부 기울기는 출시 초기 커뮤니티 데이터 역산 중으로 선형 +5.0%/회 추정 모델을 적용했습니다 (0스택 기준 기댓값 56.70회 · 중앙값 72회).',
+            '동종 한정 배너 간 기존 누적 스택(0~89회) 이월을 지원하며, 동반 생물 키보는 가챠 대상에 포함되지 않습니다.'
+          ]
+        },
+        {
+          id: 'ap-equip',
+          label: '아주르 프로밀리아 — 인연 관측 (한정 영자/장비)',
+          shortRate: '기본 1.2% · 픽뚫 없음',
+          description: '61회부터 소프트 천장, 80회 하드 천장. 픽뚫 없이 5성 등장 시 100% 픽업 영자(장비) 확정.',
+          engine: 'pity',
+          baseRate: 0.012,
+          softPityStart: 61,
+          softPitySlope: 0.05,
+          hardPity: 80,
+          featuredWinRate: 1.0,
+          alwaysGuaranteed: true,
+          supportsCapturingRadiance: false,
+          defaultPulls: 58,
+          presets: [1, 10, 35, 58, 61, 80],
+          assumptions: [
+            '공식 발표 기준: 기본 5성 확률 1.2%, 61회부터 소프트 천장, 80회 하드 천장, 픽뚫 없는 100% 픽업 영자 확정.',
+            '소프트 천장 세부 기울기는 선형 +5.0%/회 추정 모델을 적용했습니다 (0스택 기준 기댓값 45.41회 · 중앙값 58회).',
+            '동종 인연 관측 배너 간 기존 누적 스택(0~79회) 이월을 지원합니다.'
           ]
         }
       ]
