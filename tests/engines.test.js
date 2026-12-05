@@ -192,6 +192,32 @@ test('Wuthering Waves 3-tier piecewise soft pity matches exact benchmarks for ch
   assert.ok(Math.abs(sumArray(weaponCarry.pmf) - 1.0) < 1e-9);
 });
 
+test('Girls Frontline 2 doll (80 pity, 50/50) and weapon (70 pity, 75/25) match official consolidated rates', () => {
+  const gfl2Doll = GamesData.getBanner('gfl2', 'gfl2-doll');
+  const gfl2Weapon = GamesData.getBanner('gfl2', 'gfl2-weapon');
+
+  // Doll: 0.6% base, soft pity 59 (+4.7%/pull), hard 80 -> consolidated ~1.891% (official 1.89%)
+  const dollDist = PityEngine.buildFeaturedDistribution(gfl2Doll, { initialPity: 0, guaranteed: false });
+  assert.equal(dollDist.maxPulls, 160);
+  assert.ok(Math.abs(sumArray(dollDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(dollDist.singleCycleConsolidatedRate * 100 - 1.891) < 0.005);
+  assert.ok(Math.abs(dollDist.expectedPulls - 79.33) < 0.05);
+  assert.equal(dollDist.medianPulls, 67);
+
+  // Doll guaranteed with 20 existing stacks -> max 60 pulls
+  const dollGuar = PityEngine.buildFeaturedDistribution(gfl2Doll, { initialPity: 20, guaranteed: true });
+  assert.equal(dollGuar.maxPulls, 60);
+  assert.ok(Math.abs(sumArray(dollGuar.pmf) - 1.0) < 1e-9);
+
+  // Weapon: 0.7% base, soft pity 51 (+5.25%/pull), hard 70, 75/25 -> consolidated ~2.180% (official 2.18%)
+  const weaponDist = PityEngine.buildFeaturedDistribution(gfl2Weapon, { initialPity: 0, guaranteed: false });
+  assert.equal(weaponDist.maxPulls, 140);
+  assert.equal(weaponDist.effectiveWinRate, 0.75);
+  assert.ok(Math.abs(sumArray(weaponDist.pmf) - 1.0) < 1e-9);
+  assert.ok(Math.abs(weaponDist.singleCycleConsolidatedRate * 100 - 2.180) < 0.005);
+  assert.equal(weaponDist.medianPulls, 55);
+});
+
 test('Input validation throws RangeError on invalid bounds', () => {
   const genshinChar = GamesData.getBanner('hoyoverse', 'genshin-char');
   assert.throws(() => PityEngine.buildFeaturedDistribution(genshinChar, { initialPity: -1 }), RangeError);

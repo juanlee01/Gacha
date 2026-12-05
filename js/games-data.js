@@ -25,7 +25,7 @@
     Object.freeze({ start: 76, end: 79, slope: 0.10 })
   ]);
 
-  const OTHER_GAME_IDS = Object.freeze(['wuwa']);
+  const OTHER_GAME_IDS = Object.freeze(['wuwa', 'gfl2']);
 
   const GAMES = Object.freeze({
     hoyoverse: {
@@ -273,6 +273,60 @@
             '기본 5성 무기 확률 0.8%, 80회 하드 천장 (캐릭터 튜닝과 동일한 66회 시작 3단계 소프트 천장 적용).',
             '명조 전용 무기 튜닝은 반천장(픽뚫)이 없으며, 5성 무기가 등장하면 100% 확률로 픽업 무기가 확정 지급됩니다.',
             '0스택 시작 기준 기댓값 54.10회, 중앙값 68회이며 기존 누적 스택(0~79회)을 입력해 남은 확률 분포를 계산할 수 있습니다.'
+          ]
+        }
+      ]
+    },
+
+    gfl2: {
+      id: 'gfl2',
+      name: '소녀전선2: 망명',
+      shortName: '소전2',
+      kicker: 'GFL2',
+      menuMeta: '인형 80천장 · 무기 70천장',
+      isOtherGame: true,
+      defaultBannerId: 'gfl2-doll',
+      banners: [
+        {
+          id: 'gfl2-doll',
+          label: '소녀전선2 — 지정 발주 (인형)',
+          shortRate: '기본 0.6% · 80천장',
+          description: '59회부터 소프트 천장(+4.7%/회), 80회 하드 천장. 반천장 50/50 → 실패 시 다음 정예 인형 100% 확정.',
+          engine: 'pity',
+          baseRate: 0.006,
+          softPityStart: 59,
+          softPitySlope: 0.047,
+          hardPity: 80,
+          featuredWinRate: 0.5,
+          alwaysGuaranteed: false,
+          supportsCapturingRadiance: false,
+          defaultPulls: 62,
+          presets: [1, 10, 35, 62, 80, 130],
+          assumptions: [
+            '기본 정예(5성) 인형 확률 0.6%, 58회 무획득 이후 59회부터 회당 +4.7% 소프트 천장, 80회 하드 천장 (단일 정예 기댓값 52.89회, 종합 확률 1.891% ≈ 공식 1.89%).',
+            '반천장 50/50 구조이며 픽뚫 시 다음 정예 인형은 100% 픽업 확정입니다 (0스택 비확정 기댓값 79.33회 · 중앙값 67회, 최대 160회).',
+            '기존 누적 스택(0~79회) 및 확정 천장 상태를 동종 배너 이월 기준으로 정확히 반영합니다.'
+          ]
+        },
+        {
+          id: 'gfl2-weapon',
+          label: '소녀전선2 — 군비 강화 (무기)',
+          shortRate: '기본 0.7% · 70천장',
+          description: '51회부터 소프트 천장(+5.25%/회), 70회 하드 천장. 75/25 → 실패 시 다음 정예 무기 100% 확정.',
+          engine: 'pity',
+          baseRate: 0.007,
+          softPityStart: 51,
+          softPitySlope: 0.0525,
+          hardPity: 70,
+          featuredWinRate: 0.75,
+          alwaysGuaranteed: false,
+          supportsCapturingRadiance: false,
+          defaultPulls: 53,
+          presets: [1, 10, 30, 53, 70, 110],
+          assumptions: [
+            '기본 정예(5성) 무기 확률 0.7%, 50회 무획득 이후 51회부터 회당 +5.25% 소프트 천장, 70회 하드 천장 (단일 정예 무기 기댓값 45.86회, 종합 확률 2.180% ≈ 공식 2.18%).',
+            '75/25 픽업 구조이며 비픽업 무기 등장 시 다음 정예 무기는 100% 픽업 확정입니다 (0스택 비확정 기댓값 57.33회 · 중앙값 55회, 최대 140회).',
+            '기존 누적 스택(0~69회) 및 확정 천장 상태를 반영해 정확한 이산 분포를 계산합니다.'
           ]
         }
       ]

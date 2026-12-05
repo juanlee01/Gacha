@@ -62,6 +62,15 @@ body[data-game="wuwa"] {
   --median-line: #c084fc;
 }
 
+body[data-game="gfl2"] {
+  --accent: #fb923c;
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --accent-strong: #fdba74;
+  --accent-secondary: #facc15;
+  --mean-line: #38bdf8;
+  --median-line: #c084fc;
+}
+
 *,
 *::before,
 *::after {
@@ -143,6 +152,12 @@ body {
   --tab-accent: #2dd4bf;
   --tab-accent-strong: #5eead4;
   --tab-border-muted: rgba(45, 212, 191, 0.35);
+}
+
+.game-tab-more[data-active-other="gfl2"] {
+  --tab-accent: #fb923c;
+  --tab-accent-strong: #fdba74;
+  --tab-border-muted: rgba(251, 146, 60, 0.35);
 }
 
 .game-tab {
@@ -265,7 +280,15 @@ body {
   height: 9px;
   border-radius: 999px;
   flex-shrink: 0;
+  background: #a78bfa;
+}
+
+.other-menu-dot[data-game-dot="wuwa"] {
   background: #2dd4bf;
+}
+
+.other-menu-dot[data-game-dot="gfl2"] {
+  background: #fb923c;
 }
 
 .other-menu-text {

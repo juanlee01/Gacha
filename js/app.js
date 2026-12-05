@@ -46,6 +46,8 @@
     nikkeBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-nikke-banner]')),
     wuwaSubSelector: document.getElementById('wuwa-sub-selector'),
     wuwaBannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-wuwa-banner]')),
+    gfl2SubSelector: document.getElementById('gfl2-sub-selector'),
+    gfl2BannerButtons: Array.prototype.slice.call(document.querySelectorAll('[data-gfl2-banner]')),
     bannerRatePill: document.getElementById('banner-rate-pill'),
     pityGuaranteeGroup: document.getElementById('pity-guarantee-group'),
     guaranteeButtons: Array.prototype.slice.call(document.querySelectorAll('[data-guarantee]')),
@@ -141,6 +143,7 @@
 
       const dot = document.createElement('span');
       dot.className = 'other-menu-dot';
+      dot.setAttribute('data-game-dot', game.id);
       btn.appendChild(dot);
 
       const textWrap = document.createElement('span');
@@ -251,6 +254,7 @@
     const isHoyo = state.gameId === 'hoyoverse';
     const isNikke = state.gameId === 'nikke';
     const isWuwa = state.gameId === 'wuwa';
+    const isGfl2 = state.gameId === 'gfl2';
     const isPity = banner.engine === 'pity';
     const isBa = banner.engine === 'ba-stack';
     const showGuarantee = isPity && !banner.alwaysGuaranteed;
@@ -259,6 +263,7 @@
     dom.hoyoSubSelector.classList.toggle('is-hidden', !isHoyo);
     dom.nikkeSubSelector.classList.toggle('is-hidden', !isNikke);
     dom.wuwaSubSelector.classList.toggle('is-hidden', !isWuwa);
+    dom.gfl2SubSelector.classList.toggle('is-hidden', !isGfl2);
     dom.pityGuaranteeGroup.classList.toggle('is-hidden', !showGuarantee);
     dom.radianceGroup.classList.toggle('is-hidden', !showRadiance);
     dom.initialStackGroup.classList.toggle('is-hidden', !isPity && !isBa);
@@ -439,6 +444,7 @@
     syncHoyoBarButtons();
     syncNikkeBarButtons();
     syncWuwaBarButtons();
+    syncGfl2BarButtons();
     syncOtherMenuState();
 
     const banner = getCurrentBanner();
@@ -509,6 +515,15 @@
     }
   }
 
+  function syncGfl2BarButtons() {
+    for (let i = 0; i < dom.gfl2BannerButtons.length; i += 1) {
+      const btn = dom.gfl2BannerButtons[i];
+      const active = btn.getAttribute('data-gfl2-banner') === state.bannerId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
   function applyHoyoSubSelection() {
     if (!Object.prototype.hasOwnProperty.call(HOYO_BANNER_MAP, state.hoyoTitle)) return;
     const targetBannerId = HOYO_BANNER_MAP[state.hoyoTitle][state.hoyoKind];
@@ -523,6 +538,7 @@
     syncHoyoBarButtons();
     syncNikkeBarButtons();
     syncWuwaBarButtons();
+    syncGfl2BarButtons();
     syncOtherMenuState();
     clearError();
     recalculateAndRender();
@@ -618,6 +634,30 @@
           b.setAttribute('aria-pressed', !isGuar ? 'true' : 'false');
         }
         syncWuwaBarButtons();
+        clearError();
+        recalculateAndRender();
+      });
+    }
+
+    // 1-e. Girls' Frontline 2 2-way thin bar selector
+    for (let i = 0; i < dom.gfl2BannerButtons.length; i += 1) {
+      dom.gfl2BannerButtons[i].addEventListener('click', function (evt) {
+        const targetBannerId = evt.currentTarget.getAttribute('data-gfl2-banner');
+        const banner = GamesData.getBanner('gfl2', targetBannerId);
+        if (!banner) return;
+        state.bannerId = banner.id;
+        state.guaranteed = false;
+        state.initialStack = 0;
+        state.userPulls = banner.defaultPulls;
+        dom.initialStackInput.value = '0';
+        dom.pullsInput.value = String(state.userPulls);
+        for (let j = 0; j < dom.guaranteeButtons.length; j += 1) {
+          const b = dom.guaranteeButtons[j];
+          const isGuar = b.getAttribute('data-guarantee') === 'true';
+          b.classList.toggle('is-active', !isGuar);
+          b.setAttribute('aria-pressed', !isGuar ? 'true' : 'false');
+        }
+        syncGfl2BarButtons();
         clearError();
         recalculateAndRender();
       });
