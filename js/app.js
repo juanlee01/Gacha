@@ -331,14 +331,14 @@
   function buildCurrentDistribution(banner) {
     if (banner.engine === 'pity') {
       return PityEngine.buildFeaturedDistribution(banner, {
-        initialPity: state.initialStack,
+        initialPity: 0,
         guaranteed: Boolean(state.guaranteed || banner.alwaysGuaranteed),
         winRateOverride: getEffectiveRadianceWinRate(banner)
       });
     }
     if (banner.engine === 'ba-stack') {
       return GeometricEngine.buildBlueArchiveStackDistribution(banner, {
-        initialStack: state.initialStack
+        initialStack: 0
       });
     }
     if (banner.engine === 'capped-geometric') {
@@ -367,7 +367,8 @@
     syncControlsVisibility(banner);
 
     const distribution = buildCurrentDistribution(banner);
-    const evaluation = Statistics.evaluateLuck(distribution, state.userPulls);
+    const totalPulls = state.initialStack + state.userPulls;
+    const evaluation = Statistics.evaluateLuck(distribution, totalPulls);
 
     // Update Summary Card
     dom.tierBadge.className = 'tier-badge ' + evaluation.tier.className;
@@ -379,21 +380,27 @@
       : evaluation.tier.message + ' (하위 ' + Statistics.formatPercent(evaluation.bottomPercent) + ')';
     dom.headlineSubtext.textContent = bottomInfo;
 
-    dom.summaryPullsValue.textContent = state.userPulls + '회';
     if (state.initialStack > 0) {
-      dom.summaryTotalStack.textContent = '기존 ' + state.initialStack + ' + ' + state.userPulls + ' = ' + (state.initialStack + state.userPulls) + '스택';
+      dom.summaryPullsValue.textContent = '총 ' + totalPulls + '회';
+      dom.summaryTotalStack.textContent = '기존 ' + state.initialStack + ' + 이번 ' + state.userPulls + '회';
     } else if (banner.showSaintQuartz) {
+      dom.summaryPullsValue.textContent = state.userPulls + '회';
       const paidPulls = state.userPulls - Math.floor(state.userPulls / 11);
       dom.summaryTotalStack.textContent = '약 ' + (paidPulls * 3) + ' 성정석 (10+1 기준)';
     } else if (banner.engine === 'nikke-geometric') {
+      dom.summaryPullsValue.textContent = state.userPulls + '회';
       dom.summaryTotalStack.textContent = state.userPulls > 200 ? '200회 마일리지 기준 초과' : '순수 독립 확률 기준';
     } else if (banner.engine === 'capped-geometric') {
+      dom.summaryPullsValue.textContent = state.userPulls + '회';
       dom.summaryTotalStack.textContent = banner.hardPityPull + '회 천장 기준 (비이월)';
     } else {
+      dom.summaryPullsValue.textContent = state.userPulls + '회';
       dom.summaryTotalStack.textContent = (state.guaranteed || banner.alwaysGuaranteed) ? '확정 천장 기준' : '0스택 시작 기준';
     }
 
-    dom.exactHitProb.textContent = '정확히 ' + state.userPulls + '회째에 획득할 확률: ' + Statistics.formatPercent(evaluation.samePercent);
+    dom.exactHitProb.textContent = state.initialStack > 0
+      ? '정확히 총 ' + totalPulls + '회째에 획득할 확률: ' + Statistics.formatPercent(evaluation.samePercent)
+      : '정확히 ' + state.userPulls + '회째에 획득할 확률: ' + Statistics.formatPercent(evaluation.samePercent);
 
     // 3-Way Breakdown
     Chart.renderBreakdownBar(dom.breakdownBarContainer, evaluation);
@@ -427,16 +434,15 @@
 
     Chart.renderDistributionChart(dom.chartContainer, {
       distribution: distribution,
-      userPulls: state.userPulls,
+      userPulls: totalPulls,
       mode: state.chartMode,
       onHover: function (pull, pmfVal, cdfVal) {
         if (pull === null) {
           dom.chartHoverReadout.textContent = defaultHoverText;
           return;
         }
-        const stackSuffix = state.initialStack > 0 ? ' (누적 ' + (state.initialStack + pull) + '스택)' : '';
         dom.chartHoverReadout.textContent =
-          pull + '회' + stackSuffix + ' — 해당 횟수 확률 ' +
+          pull + '회 — 해당 횟수 확률 ' +
           Statistics.formatPercent(pmfVal * 100) +
           ' · 누적 상위 ' +
           Statistics.formatPercent(cdfVal * 100);

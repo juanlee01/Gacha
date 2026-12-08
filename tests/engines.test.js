@@ -118,6 +118,11 @@ test('Blue Archive 2026 Renewal 100/200 Recruitment Stack matches exact mathemat
   assert.equal(eval100.isMidSpike, true);
   assert.ok(Math.abs((eval100.luckierRatio + eval100.sameRatio + eval100.unluckierRatio) - 1.0) < 1e-9);
 
+  // Regression: Failing 100-stack half-pity and winning on the next 1 pull (total 101 pulls) must NOT be lucky/mythic
+  const eval101 = Statistics.evaluateLuck(dist, 101);
+  assert.equal(eval101.tier.code, 'unlucky');
+  assert.ok(eval101.topPercent > 75 && eval101.topPercent < 76);
+
   // Evaluation at pull 200 detects ceiling pity spike (not misleading "top 100%")
   const eval200 = Statistics.evaluateLuck(dist, 200);
   assert.equal(eval200.isCeilingSpike, true);
