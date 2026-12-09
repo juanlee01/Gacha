@@ -136,8 +136,40 @@ body {
 
 /* Hero */
 .hero {
+  position: relative;
   text-align: center;
   margin-bottom: 24px;
+}
+
+.back-home-btn {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.back-home-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-surface-elevated);
+  color: var(--accent-strong);
+}
+
+.back-home-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .hero-title {
@@ -1250,6 +1282,21 @@ body {
 @media (max-width: 680px) {
   .page-shell {
     padding: 18px 14px 36px;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .back-home-btn {
+    position: static;
+    transform: none;
+    align-self: flex-start;
+    padding: 6px 12px;
+    font-size: 0.8rem;
   }
 
   .game-tab {
