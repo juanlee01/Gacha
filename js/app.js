@@ -33,6 +33,11 @@
   // Cache DOM references
   const dom = {
     body: document.body,
+    siteFavicon: document.getElementById('site-favicon'),
+    heroLogo: document.getElementById('hero-logo'),
+    themeToggle: document.getElementById('theme-toggle'),
+    themeToggleIcon: document.getElementById('theme-toggle-icon'),
+    themeToggleLabel: document.getElementById('theme-toggle-label'),
     gameTabs: Array.prototype.slice.call(document.querySelectorAll('[data-game-tab]')),
     otherGameWrap: document.getElementById('other-game-wrap'),
     otherGameTrigger: document.getElementById('other-game-trigger'),
@@ -874,7 +879,129 @@
     }
   }
 
+  /* ========================================================================
+     Theme Toggle (synced with MainPage via localStorage 'theme-preference')
+     ======================================================================== */
+  const THEME_STORAGE_KEY = 'theme-preference';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+      ? 'light'
+      : 'dark';
+  }
+
+  function getStoredTheme() {
+    try {
+      const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setStoredTheme(theme) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (e) {
+      // Ignore storage errors in restricted browsing modes.
+    }
+  }
+
+  function clearStoredTheme() {
+    try {
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
+    } catch (e) {
+      // Ignore storage errors in restricted browsing modes.
+    }
+  }
+
+  function getEffectiveTheme() {
+    return getStoredTheme() || getSystemTheme();
+  }
+
+  function createThemeIcon(isDark) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+
+    if (isDark) {
+      const circle = document.createElementNS(SVG_NS, 'circle');
+      circle.setAttribute('cx', '12');
+      circle.setAttribute('cy', '12');
+      circle.setAttribute('r', '4');
+      svg.appendChild(circle);
+
+      const rays = document.createElementNS(SVG_NS, 'path');
+      rays.setAttribute(
+        'd',
+        'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41'
+      );
+      svg.appendChild(rays);
+    } else {
+      const moon = document.createElementNS(SVG_NS, 'path');
+      moon.setAttribute('d', 'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z');
+      svg.appendChild(moon);
+    }
+    return svg;
+  }
+
+  function updateThemeUI(theme) {
+    document.documentElement.dataset.theme = theme;
+    const isDark = theme === 'dark';
+    const iconSrc = isDark ? './favicon.svg?v=20261211-7' : './favicon-light.svg?v=20261211-7';
+    if (dom.siteFavicon) {
+      dom.siteFavicon.setAttribute('href', iconSrc);
+    }
+    if (dom.heroLogo) {
+      dom.heroLogo.setAttribute('src', iconSrc);
+    }
+    if (!dom.themeToggle || !dom.themeToggleIcon || !dom.themeToggleLabel) return;
+    dom.themeToggle.setAttribute('aria-pressed', String(!isDark));
+    dom.themeToggle.setAttribute(
+      'aria-label',
+      isDark ? '라이트 모드로 전환' : '다크 모드로 전환'
+    );
+    dom.themeToggleIcon.replaceChildren(createThemeIcon(isDark));
+    dom.themeToggleLabel.textContent = isDark ? '라이트 모드' : '다크 모드';
+  }
+
+  function initThemeToggle() {
+    updateThemeUI(getEffectiveTheme());
+
+    if (dom.themeToggle) {
+      dom.themeToggle.addEventListener('click', function () {
+        const current = getEffectiveTheme();
+        const next = current === 'dark' ? 'light' : 'dark';
+        if (next === getSystemTheme()) {
+          clearStoredTheme();
+        } else {
+          setStoredTheme(next);
+        }
+        updateThemeUI(next);
+      });
+    }
+
+    if (window.matchMedia) {
+      const media = window.matchMedia('(prefers-color-scheme: light)');
+      const onSystemChange = function (evt) {
+        if (!getStoredTheme()) {
+          updateThemeUI(evt.matches ? 'light' : 'dark');
+        }
+      };
+      if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', onSystemChange);
+      }
+    }
+  }
+
   function init() {
+    initThemeToggle();
     renderOtherGameMenu();
     bindEvents();
     handleGameSwitch('hoyoverse');
